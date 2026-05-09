@@ -43,6 +43,12 @@
     <section class="room-view" aria-label="沉浸场景">
       <div class="stage" aria-hidden="true">
         <div class="scene-bg"></div>
+        <div class="scene-props" aria-hidden="true">
+          <span class="prop prop-a"></span>
+          <span class="prop prop-b"></span>
+          <span class="prop prop-c"></span>
+          <span class="prop prop-d"></span>
+        </div>
         <div class="weather-layer"></div>
         <div class="light-layer"></div>
         <div class="figure">
@@ -161,7 +167,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
-import { getActionReply, getFallbackReply, randomItem, scenes } from "./data/scenes";
+import { getActionReply, getFallbackKey, getFallbackReply, pickNonRepeatingItem, randomItem, scenes } from "./data/scenes";
 
 const defaultRecords = {
   visitCount: 0,
@@ -341,13 +347,8 @@ async function requestRoleReply(userText, sceneSnapshot) {
 
 function getLocalFallbackReply(sceneSnapshot, userText) {
   const keyBase = sceneSnapshot.id;
-  const previousKey = lastFallbackKey.value;
-  const draft = getFallbackReply(sceneSnapshot, userText, {
-    streak: fallbackStreak.value,
-    recentReplies: recentFallbackReplies.value[keyBase] || []
-  });
-  const nextKey = `${sceneSnapshot.id}.${draft.key}`;
-  const streak = previousKey === nextKey ? fallbackStreak.value + 1 : 1;
+  const nextKey = `${sceneSnapshot.id}.${getFallbackKey(userText.trim())}`;
+  const streak = lastFallbackKey.value === nextKey ? fallbackStreak.value + 1 : 1;
   const result = getFallbackReply(sceneSnapshot, userText, {
     streak,
     recentReplies: recentFallbackReplies.value[keyBase] || []
@@ -464,10 +465,7 @@ function checkSilence() {
 }
 
 function pickNonRepeatingLine(list, lastLine) {
-  if (!Array.isArray(list) || !list.length) return "";
-  if (list.length === 1) return list[0];
-  const candidates = list.filter((item) => item !== lastLine);
-  return randomItem(candidates.length ? candidates : list);
+  return pickNonRepeatingItem(list, [lastLine]);
 }
 
 function persistStay() {

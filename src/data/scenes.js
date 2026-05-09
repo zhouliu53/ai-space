@@ -637,7 +637,7 @@ export function getReply(scene, input, state = {}) {
 
 export function getFallbackReply(scene, input, state = {}) {
   const text = input.trim();
-  const key = detectFallbackKey(text);
+  const key = getFallbackKey(text);
   const scenePools = fallbackPools[scene.id] || fallbackPools.weiyang;
   const pool = scenePools[key] || scenePools.default;
   const streak = Number(state.streak) || 1;
@@ -675,14 +675,14 @@ export function randomItem(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-function pickNonRepeatingItem(list, recentItems) {
+export function pickNonRepeatingItem(list, recentItems) {
   if (!Array.isArray(list) || !list.length) return "";
   const blocked = new Set(recentItems.filter(Boolean).slice(-4));
   const candidates = list.filter((item) => !blocked.has(item));
   return randomItem(candidates.length ? candidates : list);
 }
 
-function detectFallbackKey(text) {
+export function getFallbackKey(text) {
   if (!text || /^(\.|。|…|\s)+$/.test(text)) return "silence";
   if (/走了|离开|拜拜|睡了|晚安/.test(text)) return "leave";
   if (/你在哪|在哪|哪里|你在干嘛|做什么/.test(text)) return "location";

@@ -257,6 +257,7 @@ h1 {
 
 .stage,
 .scene-bg,
+.scene-props,
 .weather-layer,
 .light-layer,
 .foreground {
@@ -271,6 +272,149 @@ h1 {
 
 .scene-bg {
   background: var(--scene-bg);
+}
+
+.scene-props {
+  overflow: hidden;
+  opacity: 0.95;
+}
+
+.prop {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.app[data-scene="weiyang"] .prop-a {
+  left: 7%;
+  right: 58%;
+  bottom: 23%;
+  height: 43%;
+  border: 1px solid rgba(232, 191, 116, 0.18);
+  background:
+    repeating-linear-gradient(90deg, rgba(232, 191, 116, 0.14) 0 4px, transparent 4px 13px),
+    linear-gradient(180deg, rgba(74, 52, 32, 0.54), rgba(18, 17, 24, 0.9));
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.42);
+  transform: skewY(-3deg);
+}
+
+.app[data-scene="weiyang"] .prop-b {
+  left: 52%;
+  right: 8%;
+  top: 12%;
+  height: 35%;
+  border: 1px solid rgba(232, 191, 116, 0.14);
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px 33%),
+    linear-gradient(180deg, rgba(143, 181, 207, 0.14), rgba(9, 13, 24, 0.72));
+  box-shadow: 0 0 44px rgba(232, 191, 116, 0.12);
+}
+
+.app[data-scene="weiyang"] .prop-c {
+  left: 26%;
+  right: 20%;
+  bottom: 17%;
+  height: 9%;
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(131, 94, 55, 0.88), rgba(34, 25, 24, 0.92));
+  box-shadow: 0 18px 28px rgba(0, 0, 0, 0.32);
+}
+
+.app[data-scene="weiyang"] .prop-d {
+  right: 26%;
+  bottom: 27%;
+  width: 42px;
+  height: 52px;
+  border-radius: 22px 22px 8px 8px;
+  background: radial-gradient(circle at 50% 20%, rgba(255, 231, 178, 0.95), rgba(232, 191, 116, 0.1) 46%, transparent 62%);
+  filter: blur(0.2px);
+  animation: lamp-flicker 7s ease-in-out infinite;
+}
+
+.app[data-scene="boming"] .prop-a {
+  left: -8%;
+  right: -8%;
+  bottom: 23%;
+  height: 3px;
+  background: rgba(143, 181, 207, 0.42);
+  box-shadow: 0 18px 0 rgba(143, 181, 207, 0.16), 0 58px 0 rgba(143, 181, 207, 0.1);
+}
+
+.app[data-scene="boming"] .prop-b {
+  left: 11%;
+  bottom: 14%;
+  width: 74%;
+  height: 18%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 46% 46%, rgba(143, 181, 207, 0.25), rgba(143, 181, 207, 0.05) 48%, transparent 70%);
+  transform: rotate(-4deg);
+  animation: puddle-shift 8s ease-in-out infinite;
+}
+
+.app[data-scene="boming"] .prop-c {
+  left: 5%;
+  right: 5%;
+  top: 18%;
+  height: 20%;
+  background:
+    radial-gradient(circle at 15% 75%, rgba(232, 191, 116, 0.42) 0 2px, transparent 3px),
+    radial-gradient(circle at 36% 65%, rgba(143, 181, 207, 0.35) 0 2px, transparent 3px),
+    radial-gradient(circle at 66% 70%, rgba(232, 191, 116, 0.24) 0 2px, transparent 3px),
+    radial-gradient(circle at 83% 55%, rgba(143, 181, 207, 0.28) 0 2px, transparent 3px);
+  filter: blur(0.2px);
+}
+
+.app[data-scene="boming"] .prop-d {
+  left: 18%;
+  right: 18%;
+  bottom: 31%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 28px rgba(143, 181, 207, 0.28);
+}
+
+.app[data-scene="fangxian"] .prop-a {
+  left: 8%;
+  right: 8%;
+  top: 13%;
+  height: 15%;
+  border: 1px solid rgba(215, 240, 255, 0.2);
+  background:
+    linear-gradient(90deg, rgba(255, 70, 70, 0.36), rgba(255, 255, 255, 0.12) 42%, rgba(44, 190, 178, 0.28)),
+    linear-gradient(180deg, rgba(215, 240, 255, 0.18), rgba(10, 20, 28, 0.82));
+  box-shadow: 0 0 46px rgba(215, 240, 255, 0.22);
+  animation: sign-hum 5s ease-in-out infinite;
+}
+
+.app[data-scene="fangxian"] .prop-b {
+  left: 16%;
+  right: 16%;
+  top: 29%;
+  height: 26%;
+  border: 1px solid rgba(215, 240, 255, 0.16);
+  background:
+    linear-gradient(90deg, transparent 48%, rgba(215, 240, 255, 0.2) 49% 51%, transparent 52%),
+    linear-gradient(180deg, rgba(215, 240, 255, 0.08), rgba(8, 13, 18, 0.74));
+}
+
+.app[data-scene="fangxian"] .prop-c {
+  left: 7%;
+  bottom: 18%;
+  width: 32%;
+  height: 10%;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(215, 240, 255, 0.18), rgba(10, 16, 18, 0.88));
+  box-shadow: inset 0 10px 18px rgba(215, 240, 255, 0.08);
+}
+
+.app[data-scene="fangxian"] .prop-d {
+  right: 17%;
+  bottom: 20%;
+  width: 38px;
+  height: 20px;
+  border-radius: 50% 50% 44% 44%;
+  background: rgba(14, 18, 20, 0.92);
+  box-shadow: 12px 2px 0 -7px rgba(14, 18, 20, 0.92), -12px 2px 0 -7px rgba(14, 18, 20, 0.92);
 }
 
 .weather-layer {
@@ -638,6 +782,25 @@ h1 {
 @keyframes breathe {
   0%, 100% { opacity: 0.68; }
   50% { opacity: 1; }
+}
+
+@keyframes lamp-flicker {
+  0%, 100% { opacity: 0.72; transform: translateY(0); }
+  45% { opacity: 1; transform: translateY(-1px); }
+  48% { opacity: 0.82; }
+  52% { opacity: 1; }
+}
+
+@keyframes puddle-shift {
+  0%, 100% { opacity: 0.72; transform: rotate(-4deg) scaleX(1); }
+  50% { opacity: 0.92; transform: rotate(-3deg) scaleX(1.05); }
+}
+
+@keyframes sign-hum {
+  0%, 100% { opacity: 0.82; filter: saturate(0.9); }
+  46% { opacity: 1; filter: saturate(1.12); }
+  50% { opacity: 0.72; }
+  54% { opacity: 1; }
 }
 
 @media (max-height: 720px) {
