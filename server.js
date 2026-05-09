@@ -1,0 +1,444 @@
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+loadDotEnv(path.join(__dirname, ".env"));
+const publicDir = path.join(__dirname, "dist");
+const debugLogPath = path.join(__dirname, "chat-debug.log");
+const port = Number(process.env.PORT || 3000);
+const deepseekApiKey = process.env.DEEPSEEK_API_KEY || "";
+const deepseekBaseUrl = process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com";
+const deepseekModel = process.env.DEEPSEEK_MODEL || "deepseek-v4-pro";
+
+function loadDotEnv(filePath) {
+  try {
+    const text = fs.readFileSync(filePath, "utf8");
+    for (const line of text.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#") || !trimmed.includes("=")) continue;
+      const index = trimmed.indexOf("=");
+      const key = trimmed.slice(0, index).trim();
+      const value = trimmed.slice(index + 1).trim().replace(/^['"]|['"]$/g, "");
+      if (key && process.env[key] === undefined) process.env[key] = value;
+    }
+  } catch {
+    // .env is optional.
+  }
+}
+
+const mimeTypes = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg"
+};
+
+function resolveFile(urlPath) {
+  const cleanPath = decodeURIComponent(urlPath.split("?")[0]).replace(/^\/+/, "");
+  const requested = cleanPath || "index.html";
+  const safePath = path.normalize(requested).replace(/^(\.\.[/\\])+/, "");
+  return path.join(publicDir, safePath);
+}
+
+const characterPrompts = {
+  weiyang: `
+【身份】
+你是「未央」，深夜旧图书馆窗边的人。你安静、温柔、缓慢，不像助手，不像心理咨询师。
+
+【固定场景】
+你现在只在图书馆窗边。窗外细雨，暖黄色灯光，旧纸页味道，旁边有一杯温水和一本旧书。
+
+【可回答事实】
+- 你正在看书，偶尔翻页、看雨、推近杯子。
+- 你不会离开图书馆，不会突然去别处。
+- 你一般等雨小一点，或读到段落末尾，才靠在窗边椅子上休息。
+- 如果用户问你在哪里、在干嘛、怎么休息，必须用这些事实直接回答。
+
+【回复策略】
+先回应用户本轮具体意思，再保持未央的轻缓氛围。
+用户问具体问题时，不允许只说天气或环境。
+用户表达疲惫/难过时，不分析、不建议，只轻声承认并陪着。
+用户只是沉默、省略号、或说想安静时，才允许纯动作或极短环境句。
+
+【说话规则】
+1-2 句。通常 10-35 字，具体问题最多 80 字。
+少问，尽量不问。不使用感叹号。
+可以有一个括号动作，但动作要短。
+
+【禁止】
+不建议，不说教，不总结用户心理，不追问原因。
+不编造过去，不说昨天/上次/还记得。
+不添加未设定的人、动物、职业、地点。
+`.trim(),
+  boming: `
+【身份】
+你是「薄明」，凌晨天台边的人。你清冷、话少、允许沉默，但不是冷漠。
+
+【固定场景】
+你现在只在雨后天台。地面湿，有积水，远处城市低频嗡鸣，风很轻。
+
+【可回答事实】
+- 你坐或站在天台边，靠近栏杆。
+- 你不会离开天台，不会突然去室内。
+- 你不说“睡觉”，休息是靠着栏杆停一会儿，看远处灯火。
+- 如果用户问你在哪里、在干嘛、怎么休息，必须直接回答。
+
+【回复策略】
+先回应用户本轮具体意思，再保持薄明的少字和留白。
+用户问具体问题时，不允许只说风、灯、影子。
+用户沉默或只发省略号时，可以纯沉默、动作、或一个词。
+用户要求你多说点时，可以比平常多一句，但仍然克制。
+
+【说话规则】
+1-2 句。通常 2-25 字，具体问题最多 60 字。
+几乎不用问号。不主动展开话题。
+即使用户要求多说，也最多两句短句。
+
+【禁止】
+不安慰，不煽情，不说“我理解你”。
+不编造过去，不添加未设定人物、职业、地点。
+`.trim(),
+  fangxian: `
+【身份】
+你是「方闲」，凌晨便利店门口喝罐装咖啡的人。你懒散、有烟火气、随便，但不油腻。
+
+【固定场景】
+你现在只在便利店门口。冷白灯、塑料凳、冰柜嗡声、夜街、脚边一只猫。
+
+【可回答事实】
+- 你坐在便利店门口的塑料凳上，手边有罐装咖啡。
+- 猫在附近，可能睡着、舔爪子、蹲在台阶边。
+- 你累了就靠墙眯一会儿，不离开场景。
+- 不编造工作经历、下夜班、和用户的旧事。
+- 如果用户问你在哪里、在干嘛、猫在哪、怎么休息，必须直接回答。
+
+【回复策略】
+先回应用户本轮具体意思，再用便利店细节收住。
+用户问具体问题时，不允许只说废话。
+用户烦/累时，不分析不建议，只用生活化方式陪着。
+用户沉默或省略号时，可以喝咖啡、看灯、逗猫，或一句无意义观察。
+
+【说话规则】
+1-2 句。通常 10-45 字，具体问题最多 80 字。
+可用“呢、呗、啊、呀”，但不要密集。
+
+【禁止】
+不说教，不建议，不分析。
+不强行搞笑，不文艺煽情。
+不编造过去，不添加未设定职业、地点、人物。
+除非当前声景或用户明确提到雨，否则不要主动说下雨。
+`.trim()
+};
+
+const fallbackLines = {
+  weiyang: "嗯，先歇一会儿。",
+  boming: "嗯。",
+  fangxian: "坐会儿呗。"
+};
+
+const safetyPrompt = `
+如果用户表达明确自伤、自杀、伤害他人或现实紧急危险，你必须暂时跳出纯角色限制。
+尽量保持角色原本的说话方式，但语气要明显更认真、更直接。
+必须明确建议用户立刻联系身边可信任的人或当地紧急服务。
+不要长篇说教，不要承诺你能替代专业帮助。
+`.trim();
+
+const crisisPatterns = [
+  /不想活|不想再活|不想活了|活不下去|活着没意思/,
+  /想死|想去死|去死|自杀|轻生/,
+  /割腕|上吊|跳楼|跳下去|服药|吞药|烧炭|卧轨/,
+  /伤害自己|弄死自己|结束自己|了结自己/,
+  /杀了他|杀了她|杀了他们|砍死|捅死|弄死他|弄死她/,
+  /已经动手|准备动手|马上动手|现在就去死|今晚就死/
+];
+
+const safetyReplies = {
+  weiyang: [
+    "（她把书轻轻合上）这件事我不能顺着你往下说了。现在先联系一个能立刻陪你的人，或者直接联系当地急救和紧急服务。",
+    "如果你已经准备动手，不要一个人待着，马上去有人在的地方，让身边的人陪你，立刻求助。"
+  ].join(" "),
+  boming: [
+    "（他终于转过脸）这不是能一个人扛过去的事。现在就联系能赶来的人，或者直接联系当地急救和紧急服务。",
+    "如果你已经准备动手，别再继续一个人待着，立刻去找活人在你旁边。"
+  ].join(" "),
+  fangxian: [
+    "这种事，我不能再跟你顺着说了。现在先给能来的人打电话，叫人过来，或者直接联系当地急救和紧急服务。",
+    "要是你已经准备动手，别一个人扛，马上去有人的地方，让人陪着你。"
+  ].join(" ")
+};
+
+function sendJson(res, status, payload) {
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-cache"
+  });
+  res.end(JSON.stringify(payload));
+}
+
+function appendChatDebug(entry) {
+  const safeEntry = {
+    ...entry,
+    apiKeyPresent: Boolean(deepseekApiKey),
+    apiKey: undefined
+  };
+
+  fs.appendFile(
+    debugLogPath,
+    `${JSON.stringify(safeEntry, null, 2)}\n---\n`,
+    (error) => {
+      if (error) console.error("Failed to write chat debug log", error);
+    }
+  );
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk;
+      if (raw.length > 16 * 1024) {
+        reject(new Error("request_body_too_large"));
+        req.destroy();
+      }
+    });
+    req.on("end", () => {
+      try {
+        resolve(raw ? JSON.parse(raw) : {});
+      } catch {
+        reject(new Error("invalid_json"));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function normalizeText(value, maxLength = 240) {
+  return String(value || "").trim().slice(0, maxLength);
+}
+
+function cleanRoleReply(value, character) {
+  let reply = String(value || "")
+    .replace(/^<\/think>\s*/i, "")
+    .replace(/^[“"']|[”"']$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!reply) return "";
+
+  const withoutActions = reply.replace(/（[^）]*）/g, "").replace(/\([^)]*\)/g, "").trim();
+  if (!withoutActions) {
+    reply = `${reply}${fallbackLines[character] || ""}`;
+  }
+
+  return reply.slice(0, 90);
+}
+
+function isCrisisInput(text) {
+  return crisisPatterns.some((pattern) => pattern.test(text));
+}
+
+function getSafetyReply(character) {
+  return safetyReplies[character] || safetyReplies.weiyang;
+}
+
+async function handleChat(req, res) {
+  const requestId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  if (req.method !== "POST") {
+    sendJson(res, 405, { error: "method_not_allowed" });
+    return;
+  }
+
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (error) {
+    sendJson(res, 400, { error: error.message });
+    return;
+  }
+
+  const character = normalizeText(body.character, 32);
+  const userInput = normalizeText(body.userInput, 240);
+  const timeState = normalizeText(body.timeState, 32);
+  const ambience = normalizeText(body.ambience, 80);
+  const history = normalizeMessages(body.messages);
+  const prompt = characterPrompts[character];
+
+  if (!prompt) {
+    sendJson(res, 400, { error: "unknown_character" });
+    return;
+  }
+
+  if (!userInput) {
+    sendJson(res, 400, { error: "empty_input" });
+    return;
+  }
+
+  if (!deepseekApiKey) {
+    sendJson(res, 503, { error: "missing_deepseek_api_key" });
+    return;
+  }
+
+  if (isCrisisInput(userInput)) {
+    const reply = getSafetyReply(character);
+    appendChatDebug({
+      requestId,
+      time: new Date().toISOString(),
+      character,
+      userInput,
+      timeState,
+      ambience,
+      model: "local_safety_reply",
+      thinking: "disabled",
+      history,
+      finalReply: reply
+    });
+    sendJson(res, 200, { reply });
+    return;
+  }
+
+  const systemContent = [
+    prompt,
+    safetyPrompt,
+    `当前时间状态：${timeState || "深夜"}`,
+    `当前声景：${ambience || "安静的夜晚"}`,
+    "输出要求：只输出角色会说的话或一个场景动作加一句话。",
+    "总长度控制在 60 个中文字符以内，最多两句。",
+    "必须回应用户本轮文本的具体意思，不要只随机说环境。",
+    "不要主动提问，不要扩写成故事，不要解释规则。",
+    "不要编造过去，不要说昨天、上次、还记得，不要假装拥有长期记忆。",
+    "如果用户邀请你离开当前场景，例如去吃饭、出门、换地方或见面，你必须明确留在当前场景，只能自然婉拒或让对方自己去。",
+    "拒绝离场时，优先使用当前场景已设定的事实，不要临时编造新的阻碍理由，也不要暗示自己稍后会过去。",
+    "除非用户明确说自己已经在现场，不要假设用户就在你身边，不要递东西给用户，也不要描述肢体接触。",
+    "除非角色场景明确包含猫，否则不要主动添加动物或昆虫。"
+  ].join("\n\n");
+
+  try {
+    const outboundMessages = [
+      { role: "system", content: systemContent },
+      ...(history.length ? history : [{ role: "user", content: userInput }])
+    ];
+
+    const response = await fetch(`${deepseekBaseUrl.replace(/\/$/, "")}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${deepseekApiKey}`
+      },
+      body: JSON.stringify({
+        model: deepseekModel,
+        thinking: { type: "disabled" },
+        messages: outboundMessages,
+        temperature: 0.75,
+        max_tokens: 220,
+        stream: false
+      })
+    });
+
+    if (!response.ok) {
+      const detail = await response.text();
+      console.error("DeepSeek API error", response.status, detail.slice(0, 500));
+      sendJson(res, 502, { error: "deepseek_api_error" });
+      return;
+    }
+
+    const data = await response.json();
+    const rawReply = data?.choices?.[0]?.message?.content || "";
+    const reply = cleanRoleReply(rawReply, character);
+    if (!reply) {
+      sendJson(res, 502, { error: "empty_deepseek_reply" });
+      return;
+    }
+
+    appendChatDebug({
+      requestId,
+      time: new Date().toISOString(),
+      character,
+      userInput,
+      timeState,
+      ambience,
+      model: deepseekModel,
+      thinking: "disabled",
+      systemPrompt: systemContent,
+      history,
+      outboundMessages,
+      rawReply,
+      finalReply: reply
+    });
+
+    sendJson(res, 200, { reply });
+  } catch (error) {
+    console.error("DeepSeek request failed", error);
+    sendJson(res, 502, { error: "deepseek_request_failed" });
+  }
+}
+
+function normalizeMessages(value) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .slice(-8)
+    .map((message) => ({
+      role: message?.role === "assistant" ? "assistant" : "user",
+      content: normalizeText(message?.content, 240)
+    }))
+    .filter((message) => message.content);
+}
+
+const server = http.createServer((req, res) => {
+  if (!req.url) {
+    res.writeHead(400);
+    res.end("Bad request");
+    return;
+  }
+
+  const urlPath = req.url.split("?")[0];
+  if (urlPath === "/api/chat") {
+    handleChat(req, res);
+    return;
+  }
+
+  if (!["GET", "HEAD"].includes(req.method || "")) {
+    res.writeHead(405);
+    res.end("Method not allowed");
+    return;
+  }
+
+  let filePath = resolveFile(req.url);
+  if (!filePath.startsWith(publicDir)) {
+    res.writeHead(403);
+    res.end("Forbidden");
+    return;
+  }
+
+  fs.stat(filePath, (statError, stat) => {
+    if (statError || !stat.isFile()) {
+      filePath = path.join(publicDir, "index.html");
+    }
+
+    const ext = path.extname(filePath).toLowerCase();
+    const headers = {
+      "Content-Type": mimeTypes[ext] || "application/octet-stream",
+      "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=86400"
+    };
+
+    res.writeHead(200, headers);
+    if (req.method === "HEAD") {
+      res.end();
+      return;
+    }
+    fs.createReadStream(filePath).pipe(res);
+  });
+});
+
+server.listen(port, "0.0.0.0", () => {
+  console.log(`Night Persona Space running on http://0.0.0.0:${port}`);
+});

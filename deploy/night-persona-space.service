@@ -1,0 +1,16 @@
+[Unit]
+Description=Night Persona Space H5 service
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/workspace/ai-space
+Environment=PORT=80
+ExecStart=/usr/bin/node /root/workspace/ai-space/server.js
+Restart=always
+RestartSec=3
+StandardOutput=append:/root/workspace/ai-space/app.log
+StandardError=append:/root/workspace/ai-space/app.log
+
+[Install]
+WantedBy=multi-user.target
