@@ -105,6 +105,7 @@ ai-space/
 ├── PRODUCTION_TODO.md
 ├── CHAT_METHOD_EVALUATION.md
 ├── UI_RESOURCE_PLAN.md
+├── SOUND_RESOURCE_PLAN.md
 ├── Night-Persona-Space-PRD.md
 ├── package.json
 ├── package-lock.json
