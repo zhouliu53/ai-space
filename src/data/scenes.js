@@ -3,13 +3,13 @@ export const scenes = {
     id: "weiyang",
     name: "未央",
     place: "深夜图书馆",
-    symbol: "雨",
+    symbol: "窗",
     temperature: "暖而不烫",
     palette: "warm",
     tagline: "窗边、细雨、旧纸页和暖黄色灯。",
     intro: "（她把书页压平）嗯。今晚先坐一会儿。",
     placeholder: "想说就说，不说也可以",
-    homeLines: ["深夜图书馆", "雨声落在窗外", "旧纸页有一点暖"],
+    homeLines: ["窗边还亮着灯", "雨声压低了脚步", "旧纸页有一点暖"],
     ambience: {
       base: "细雨",
       detail: "翻书、暖气片、远处积水车声",
@@ -19,7 +19,7 @@ export const scenes = {
       {
         id: "rain",
         label: "听雨",
-        icon: "☂",
+        icon: "☔",
         tone: "rain",
         replies: [
           "（她看向窗外）雨声很轻。不急的。",
@@ -43,7 +43,7 @@ export const scenes = {
       {
         id: "book",
         label: "翻书",
-        icon: "□",
+        icon: "▤",
         tone: "page",
         replies: [
           "（书页沙沙翻过）这一页，可以慢慢看。",
@@ -67,7 +67,7 @@ export const scenes = {
       {
         id: "tea",
         label: "递茶",
-        icon: "○",
+        icon: "♨",
         tone: "cup",
         replies: [
           "（她把杯子推近）有点烫，慢慢来。",
@@ -126,13 +126,13 @@ export const scenes = {
     id: "boming",
     name: "薄明",
     place: "凌晨天台",
-    symbol: "风",
+    symbol: "台",
     temperature: "静而不冷",
     palette: "cool",
     tagline: "雨后、积水、远灯和很轻的风。",
     intro: "（风停了一秒）来了。",
     placeholder: "可以说，也可以只站着",
-    homeLines: ["雨后天台", "积水映着远灯", "风不太大"],
+    homeLines: ["风从楼顶经过", "积水映着远灯", "快亮前最安静"],
     ambience: {
       base: "夜风",
       detail: "城市低频、滴水、远处飞机",
@@ -190,7 +190,7 @@ export const scenes = {
       {
         id: "light",
         label: "看灯",
-        icon: "·",
+        icon: "✦",
         tone: "lamp",
         replies: [
           "那边还亮着。",
@@ -249,13 +249,13 @@ export const scenes = {
     id: "fangxian",
     name: "方闲",
     place: "便利店门口",
-    symbol: "罐",
+    symbol: "店",
     temperature: "松而不散",
     palette: "street",
     tagline: "冷白灯、塑料凳、冰柜声和夜街。",
     intro: "（他晃了晃咖啡罐）坐呗，凳子还没坏。",
     placeholder: "随便说两句也行",
-    homeLines: ["便利店门口", "冷白灯亮着", "猫在台阶边睡"],
+    homeLines: ["自动门偶尔响", "冷白灯亮着", "猫在台阶边睡"],
     ambience: {
       base: "冰柜低频",
       detail: "自动门、远处车声、铝罐",
@@ -337,7 +337,7 @@ export const scenes = {
       {
         id: "stone",
         label: "踢石子",
-        icon: "·",
+        icon: "•",
         tone: "stone",
         replies: [
           "（石子滚远了）挺无聊的。也行。",

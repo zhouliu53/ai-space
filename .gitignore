@@ -4,3 +4,6 @@ app.log
 chat-debug.log
 .env
 *.bak-*
+test-results/
+src/assets/*.png
+src/assets/*.original.webp

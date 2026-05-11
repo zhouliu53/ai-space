@@ -1,232 +1,261 @@
 <template>
-  <main class="app" :data-view="view" :data-scene="currentScene.id" :data-panel="activePanel || 'none'">
-    <section class="home-view" aria-label="选择今晚去哪儿">
-      <div class="city-layer" aria-hidden="true">
-        <span class="moon"></span>
-        <span class="building b1"></span>
-        <span class="building b2"></span>
-        <span class="building b3"></span>
-        <span class="road"></span>
-      </div>
+  <main
+    class="app"
+    :data-view="view"
+    :data-scene="currentScene.id"
+    :data-transition="spaceTransition || 'idle'"
+  >
+    <section class="home-view" aria-label="选择今晚去哪里">
+      <div class="city-layer" aria-hidden="true"></div>
 
       <header class="home-header">
-        <p class="kicker">Night Persona Space</p>
-        <h1>夜晚人格空间</h1>
-        <p>今晚不用做什么。选一个地方，待一会儿。</p>
+        <h1>此间</h1>
+        <p>选一处，待一会儿。</p>
       </header>
 
       <section class="scene-grid">
+        <span class="map-route" aria-hidden="true"></span>
         <button
           v-for="scene in sceneList"
           :key="scene.id"
           class="scene-card"
+          :class="{ entering: pendingSceneId === scene.id }"
           type="button"
           :data-card="scene.id"
           @click="enterScene(scene.id)"
         >
-          <span class="scene-symbol">{{ scene.symbol }}</span>
+          <span class="scene-symbol" aria-hidden="true"></span>
           <span>
             <strong>{{ scene.name }}</strong>
             <em>{{ scene.place }}</em>
-            <small v-for="line in scene.homeLines" :key="line">{{ line }}</small>
+            <small>{{ scene.homeLines[0] }}</small>
           </span>
         </button>
       </section>
 
       <footer class="home-footer">
-        <button class="soft-button" type="button" @click="openPanel('records')">夜晚记录</button>
+        <span></span>
         <span>{{ visitText }}</span>
-        <button class="soft-button" type="button" @click="openPanel('settings')">设置</button>
+        <span></span>
       </footer>
     </section>
 
     <section class="room-view" aria-label="沉浸场景">
       <div class="stage" aria-hidden="true">
         <div class="scene-bg"></div>
-        <div class="scene-props" aria-hidden="true">
-          <span class="prop prop-a"></span>
-          <span class="prop prop-b"></span>
-          <span class="prop prop-c"></span>
-          <span class="prop prop-d"></span>
-        </div>
         <div class="weather-layer"></div>
         <div class="light-layer"></div>
-        <div class="figure">
-          <span class="figure-head"></span>
-          <span class="figure-body"></span>
-          <span class="figure-detail"></span>
-        </div>
         <div class="foreground"></div>
       </div>
 
-      <header class="room-topbar">
-        <button class="icon-button" type="button" aria-label="返回首页" @click="leaveScene">‹</button>
-        <div>
-          <strong>{{ currentScene.name }}</strong>
-          <span>{{ currentScene.place }} · {{ timeState.label }}</span>
-        </div>
-        <button class="icon-button" type="button" aria-label="声音开关" @click="toggleSound">
-          {{ records.soundEnabled ? "♪" : "×" }}
-        </button>
-      </header>
+      <div
+        class="room-hit-area"
+        @pointerdown="onRoomPointerDown"
+        @pointerup="onRoomPointerUp"
+        @pointercancel="resetGesture"
+      ></div>
 
-      <aside class="scene-status">
-        <span>{{ currentScene.ambience.base }}</span>
-        <span>{{ currentScene.temperature }}</span>
-        <span>{{ stayLabel }}</span>
-      </aside>
+      <button
+        class="icon-button room-fab back-fab"
+        :class="{ hidden: !roomUiVisible }"
+        type="button"
+        aria-label="返回封面"
+        @click="leaveScene"
+      >
+        ‹
+      </button>
+
+      <button
+        class="icon-button room-fab sound-fab"
+        :class="{ hidden: !roomUiVisible, active: soundPanelVisible }"
+        type="button"
+        aria-label="声音"
+        @click="toggleSoundPanel"
+      >
+        {{ records.soundEnabled ? "♪" : "♩" }}
+      </button>
+
+      <button
+        class="icon-button room-fab lock-fab"
+        :class="{ hidden: !roomUiVisible, active: roomUiLocked }"
+        type="button"
+        :aria-label="roomUiLocked ? '解除锁定界面' : '锁定界面'"
+        @click="toggleRoomUiLock"
+      >
+        {{ roomUiLocked ? "●" : "○" }}
+      </button>
+
+      <section class="sound-panel" :class="{ hidden: !roomUiVisible || !soundPanelVisible }" @pointerdown.stop="touchActivity('ui')">
+        <button class="sound-toggle" type="button" aria-label="声音开关" @click="toggleSound">
+          {{ records.soundEnabled ? "♪" : "♩" }}
+        </button>
+        <input v-model.number="currentSceneVolume" min="0" max="1" step="0.05" type="range" @input="handleSceneVolumeInput" />
+        <span>{{ volumePercent }}</span>
+      </section>
 
       <section class="dialogue-zone">
         <p class="ambient-line">{{ ambientLine }}</p>
         <div ref="logEl" class="message-log">
-          <article v-for="message in messages" :key="message.id" class="bubble" :class="message.type">
+          <article v-for="message in visibleMessages" :key="message.id" class="bubble" :class="message.type">
             {{ message.text }}
           </article>
         </div>
       </section>
 
-      <section class="action-dock" aria-label="场景动作">
-        <button
-          v-for="action in currentScene.actions"
-          :key="action.id"
-          type="button"
-          @click="triggerAction(action)"
-        >
-          <span>{{ action.icon }}</span>
-          {{ action.label }}
+      <form
+        class="composer"
+        :class="{ hidden: !roomUiVisible }"
+        @submit.prevent="sendMessage"
+        @pointerdown.stop="touchActivity('ui')"
+      >
+        <input
+          v-model.trim="inputText"
+          :disabled="isReplying"
+          :placeholder="currentScene.placeholder"
+          maxlength="120"
+          @focus="onComposerFocus"
+          @blur="onComposerBlur"
+        />
+        <button type="submit" aria-label="发送" :disabled="isReplying || !inputText">
+          {{ isReplying ? "…" : "↗" }}
         </button>
-      </section>
-
-      <form class="composer" @submit.prevent="sendMessage">
-        <input v-model.trim="inputText" :disabled="isReplying" :placeholder="currentScene.placeholder" maxlength="120" />
-        <button type="submit" :disabled="isReplying || !inputText">{{ isReplying ? "听着" : "递过去" }}</button>
       </form>
-
-      <nav class="room-tabs" aria-label="场景面板">
-        <button type="button" @click="openPanel('records')">记录</button>
-        <button type="button" @click="openPanel('ambience')">声景</button>
-        <button type="button" @click="openPanel('settings')">设置</button>
-      </nav>
     </section>
 
-    <aside class="side-panel" aria-live="polite">
-      <header>
-        <strong>{{ panelTitle }}</strong>
-        <button class="icon-button" type="button" aria-label="关闭" @click="activePanel = ''">×</button>
-      </header>
-
-      <section v-if="activePanel === 'records'" class="panel-body">
-        <div class="record-card">
-          <span>回来过</span>
-          <strong>{{ Math.max(1, records.visitCount) }} 个夜晚</strong>
-        </div>
-        <div class="record-card">
-          <span>停留过</span>
-          <strong>{{ records.stayMinutes }} 分钟</strong>
-        </div>
-        <div class="record-card">
-          <span>常去的地方</span>
-          <strong>{{ scenes[records.favoriteCharacter]?.place || "深夜图书馆" }}</strong>
-        </div>
-        <ul class="history-list">
-          <li v-for="item in recentEvents" :key="item.id">{{ item.text }}</li>
-        </ul>
-      </section>
-
-      <section v-else-if="activePanel === 'ambience'" class="panel-body">
-        <div class="sound-card">
-          <span>当前底噪</span>
-          <strong>{{ currentScene.ambience.base }}</strong>
-          <p>{{ currentScene.ambience.detail }}</p>
-        </div>
-        <label class="range-line">
-          <span>声景音量</span>
-          <input v-model.number="records.volume" min="0" max="1" step="0.05" type="range" @input="saveRecords(); updateSound()" />
-        </label>
-        <button class="wide-button" type="button" @click="cycleAmbient">让场景动一下</button>
-      </section>
-
-      <section v-else-if="activePanel === 'settings'" class="panel-body">
-        <label class="setting-line">
-          <span>环境音</span>
-          <input v-model="records.soundEnabled" type="checkbox" @change="saveRecords(); updateSound()" />
-        </label>
-        <label class="setting-line">
-          <span>自动沉默回应</span>
-          <input v-model="records.silenceEnabled" type="checkbox" @change="saveRecords" />
-        </label>
-        <label class="setting-line">
-          <span>慢速打字感</span>
-          <input v-model="records.slowText" type="checkbox" @change="saveRecords" />
-        </label>
-        <button class="danger-button" type="button" @click="clearRecords">清除本地记录</button>
-      </section>
-    </aside>
+    <div class="space-curtain" aria-hidden="true"></div>
   </main>
 </template>
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
-import { getActionReply, getFallbackKey, getFallbackReply, pickNonRepeatingItem, randomItem, scenes } from "./data/scenes";
+import { getFallbackKey, getFallbackReply, pickNonRepeatingItem, randomItem, scenes } from "./data/scenes";
 
 const defaultRecords = {
   visitCount: 0,
   stayMinutes: 0,
   favoriteCharacter: "weiyang",
-  soundEnabled: true,
+  soundEnabled: false,
+  soundPreferenceVersion: 2,
   silenceEnabled: true,
   slowText: true,
-  volume: 0.55,
-  actionCounts: {},
+  volume: 0.48,
+  sceneVolumes: {
+    weiyang: 1,
+    boming: 1,
+    fangxian: 1
+  },
   events: []
 };
+
+const ambientAudioFiles = {
+  weiyang: "/audio/ambient-weiyang-rain.wav?v=2",
+  boming: "/audio/ambient-boming-wind.wav?v=2",
+  fangxian: "/audio/ambient-fangxian-store.wav?v=2"
+};
+
+const ambientVolumes = {
+  weiyang: 0.18,
+  boming: 0.14,
+  fangxian: 0.12
+};
+
+const ambientEventFiles = {
+  weiyang: [
+    { source: "/audio/events/weiyang-page-real.mp3", volume: 0.11 },
+    { source: "/audio/events/weiyang-paper-moving-real.mp3", volume: 0.065 },
+    { source: "/audio/events/weiyang-chair-real.mp3", volume: 0.08 },
+    { source: "/audio/events/weiyang-glass-clink-real.mp3", volume: 0.045 },
+    { source: "/audio/events/weiyang-rain-glass-real.mp3", volume: 0.045 }
+  ],
+  boming: [
+    { source: "/audio/events/boming-rooftop-wind-real.mp3", volume: 0.045 },
+    { source: "/audio/events/boming-distant-tram-real.mp3", volume: 0.06 },
+    { source: "/audio/events/boming-lighter-real.mp3", volume: 0.055 },
+    { source: "/audio/events/boming-airplane-real.mp3", volume: 0.045 }
+  ],
+  fangxian: [
+    { source: "/audio/events/fangxian-cat-real.mp3", volume: 0.1 },
+    { source: "/audio/events/fangxian-auto-door-real.mp3", volume: 0.12 },
+    { source: "/audio/events/fangxian-doorbell-real.mp3", volume: 0.075 },
+    { source: "/audio/events/fangxian-passing-car-real.mp3", volume: 0.065 },
+    { source: "/audio/events/fangxian-empty-can-real.mp3", volume: 0.07 },
+    { source: "/audio/events/fangxian-plastic-rustle-real.mp3", volume: 0.055 },
+    { source: "/audio/events/fangxian-register-beep-real.mp3", volume: 0.045 }
+  ]
+};
+
+const voiceLineFiles = {
+  weiyang: {
+    intro: { source: "/audio/voice/weiyang-intro.wav", volume: 0.52 },
+    leave: { source: "/audio/voice/weiyang-leave.wav", volume: 0.46 }
+  }
+};
+
+const voiceLineEnabled = false;
+
+const AMBIENT_CROSSFADE_MS = 9000;
+const FIRST_EVENT_DELAY = [26000, 52000];
+const EVENT_DELAY = [70000, 160000];
 
 const sceneList = Object.values(scenes);
 const records = reactive(loadRecords());
 const view = ref("home");
-const activePanel = ref("");
 const currentSceneId = ref(records.favoriteCharacter || "weiyang");
 const inputText = ref("");
 const messages = ref([]);
 const ambientLine = ref("");
 const isReplying = ref(false);
 const isLeaving = ref(false);
-const recentEvents = computed(() => records.events.slice(-8).reverse());
+const spaceTransition = ref("idle");
+const pendingSceneId = ref("");
+const soundPanelVisible = ref(false);
 const logEl = ref(null);
 const enteredAt = ref(Date.now());
 const lastUserActivity = ref(Date.now());
+const lastUiActivity = ref(Date.now());
 const idleStage = ref(0);
 const lastAutoSilenceLine = ref("");
-const lastActionKey = ref("");
-const actionStreak = ref(0);
-const recentActionReplies = ref({});
 const lastFallbackKey = ref("");
 const fallbackStreak = ref(0);
 const recentFallbackReplies = ref({});
 const now = ref(Date.now());
+const roomUiVisible = ref(true);
+const roomUiLocked = ref(false);
+const composerFocused = ref(false);
+const gesture = reactive({
+  pointerId: null,
+  startX: 0,
+  startY: 0,
+  tracking: false
+});
+
 let tickTimer = 0;
+let transitionTimer = 0;
+let introTimer = 0;
 let audio = null;
 let roomSession = 0;
+const ambientBufferCache = new Map();
 
 const currentScene = computed(() => scenes[currentSceneId.value]);
-const visitText = computed(() => `第 ${Math.max(1, records.visitCount)} 个夜晚`);
+const visibleMessages = computed(() => messages.value.filter((message) => message.type !== "user").slice(-2));
+const visitText = computed(() => `来过 ${Math.max(1, records.visitCount)} 次`);
 const timeState = computed(() => {
   const hour = new Date(now.value).getHours();
   if (hour >= 4 && hour < 6) return { key: "dawn", label: "快天亮" };
   if (hour >= 1 && hour < 4) return { key: "after_midnight", label: "凌晨" };
   return { key: "late_night", label: "深夜" };
 });
-const stayLabel = computed(() => {
-  if (view.value !== "room") return "刚到";
-  const minutes = Math.max(1, Math.floor((Date.now() - enteredAt.value) / 60000) + 1);
-  return `待了 ${minutes} 分钟`;
+const currentSceneVolume = computed({
+  get() {
+    return records.sceneVolumes[currentScene.value.id] ?? 1;
+  },
+  set(value) {
+    records.sceneVolumes[currentScene.value.id] = clampVolume(value);
+    saveRecords();
+    updateSound();
+  }
 });
-const panelTitle = computed(() => {
-  if (activePanel.value === "records") return "夜晚记录";
-  if (activePanel.value === "ambience") return "声景";
-  if (activePanel.value === "settings") return "设置";
-  return "";
-});
+const volumePercent = computed(() => `${Math.round(currentSceneVolume.value * 100)}`);
 
 function loadRecords() {
   try {
@@ -238,18 +267,29 @@ function loadRecords() {
 
 function sanitizeRecords(value) {
   const merged = { ...defaultRecords, ...(value && typeof value === "object" ? value : {}) };
+  const sceneVolumes = merged.sceneVolumes && typeof merged.sceneVolumes === "object" ? merged.sceneVolumes : {};
+  const shouldResetLegacySound = merged.soundPreferenceVersion !== 2;
   return {
     ...merged,
+    soundPreferenceVersion: 2,
     visitCount: Number.isFinite(Number(merged.visitCount)) ? Number(merged.visitCount) : 0,
     stayMinutes: Number.isFinite(Number(merged.stayMinutes)) ? Number(merged.stayMinutes) : 0,
     favoriteCharacter: scenes[merged.favoriteCharacter] ? merged.favoriteCharacter : "weiyang",
-    soundEnabled: Boolean(merged.soundEnabled),
+    soundEnabled: shouldResetLegacySound ? false : merged.soundEnabled === true,
     silenceEnabled: merged.silenceEnabled !== false,
     slowText: merged.slowText !== false,
-    volume: Math.min(1, Math.max(0, Number.isFinite(Number(merged.volume)) ? Number(merged.volume) : 0.55)),
-    actionCounts: merged.actionCounts && typeof merged.actionCounts === "object" ? merged.actionCounts : {},
+    volume: clampVolume(merged.volume ?? 0.55),
+    sceneVolumes: {
+      weiyang: clampVolume(sceneVolumes.weiyang ?? 1),
+      boming: clampVolume(sceneVolumes.boming ?? 1),
+      fangxian: clampVolume(sceneVolumes.fangxian ?? 1)
+    },
     events: Array.isArray(merged.events) ? merged.events.slice(-30) : []
   };
+}
+
+function clampVolume(value) {
+  return Math.min(1, Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0));
 }
 
 function saveRecords() {
@@ -257,42 +297,83 @@ function saveRecords() {
 }
 
 function enterScene(sceneId) {
+  if (view.value !== "home" || spaceTransition.value !== "idle") return;
+  window.clearTimeout(transitionTimer);
+  window.clearTimeout(introTimer);
+  stopVoiceLines();
   roomSession += 1;
+  const sessionSnapshot = roomSession;
   isReplying.value = false;
   isLeaving.value = false;
   currentSceneId.value = sceneId;
+  pendingSceneId.value = sceneId;
   records.favoriteCharacter = sceneId;
   records.visitCount += 1;
   saveRecords();
-  view.value = "room";
-  activePanel.value = "";
-  messages.value = [];
-  ambientLine.value = randomItem(currentScene.value.ambience.lines);
-  enteredAt.value = Date.now();
-  lastActionKey.value = "";
-  actionStreak.value = 0;
-  recentActionReplies.value = {};
-  lastFallbackKey.value = "";
-  fallbackStreak.value = 0;
-  recentFallbackReplies.value = {};
-  touchActivity("user");
-  addMessage(currentScene.value.intro, "role", { includeInHistory: false });
-  addEvent(`去了${currentScene.value.place}`);
-  startAmbientSound();
+  spaceTransition.value = "home-out";
+  if (records.soundEnabled) {
+    resumeAudioEngine();
+    playVoiceLine("intro", { sceneId, allowOutsideRoom: true });
+  }
+  transitionTimer = window.setTimeout(() => {
+    view.value = "room";
+    pendingSceneId.value = "";
+    messages.value = [];
+    ambientLine.value = randomItem(currentScene.value.ambience.lines);
+    enteredAt.value = Date.now();
+    lastFallbackKey.value = "";
+    fallbackStreak.value = 0;
+    recentFallbackReplies.value = {};
+    roomUiVisible.value = true;
+    roomUiLocked.value = false;
+    composerFocused.value = false;
+    soundPanelVisible.value = false;
+    touchActivity("user");
+    addEvent(`去了${currentScene.value.place}`);
+    spaceTransition.value = "room-in";
+    introTimer = window.setTimeout(() => {
+    if (view.value === "room" && sessionSnapshot === roomSession) {
+        addMessage(currentScene.value.intro, "role", { includeInHistory: false });
+      }
+    }, 820);
+    if (records.soundEnabled) {
+      window.setTimeout(() => {
+        if (view.value === "room" && sessionSnapshot === roomSession) startAmbientSound({ fadeIn: true });
+      }, 980);
+    }
+    transitionTimer = window.setTimeout(() => {
+      spaceTransition.value = "idle";
+    }, 960);
+  }, 520);
 }
 
 function leaveScene() {
   if (isLeaving.value || view.value !== "room") return;
+  window.clearTimeout(transitionTimer);
+  window.clearTimeout(introTimer);
   isLeaving.value = true;
   roomSession += 1;
   isReplying.value = false;
+  soundPanelVisible.value = false;
+  roomUiVisible.value = false;
   addMessage(currentScene.value.replies.leave, "role", { includeInHistory: false });
+  playVoiceLine("leave");
   persistStay();
+  fadeAudio(0, 1300);
+  window.setTimeout(() => {
+    if (view.value === "room") spaceTransition.value = "room-out";
+  }, 420);
   window.setTimeout(() => {
     view.value = "home";
-    activePanel.value = "";
+    roomUiVisible.value = true;
+    roomUiLocked.value = false;
     stopAmbientSound();
-  }, 520);
+    spaceTransition.value = "home-in";
+    transitionTimer = window.setTimeout(() => {
+      spaceTransition.value = "idle";
+      isLeaving.value = false;
+    }, 620);
+  }, 1900);
 }
 
 function sendMessage() {
@@ -310,7 +391,7 @@ function sendMessage() {
     if (view.value === "room" && sessionSnapshot === roomSession) {
       addMessage(reply, "role");
       isReplying.value = false;
-      touchActivity();
+      touchActivity("system");
     }
   }, delay);
 }
@@ -328,7 +409,7 @@ async function requestRoleReply(userText, sceneSnapshot) {
       body: JSON.stringify({
         character: sceneSnapshot.id,
         userInput: userText,
-        messages: buildChatHistory(sceneSnapshot.id),
+        messages: buildChatHistory(),
         timeState: timeState.value.label,
         ambience: sceneSnapshot.ambience.base
       })
@@ -363,7 +444,7 @@ function getLocalFallbackReply(sceneSnapshot, userText) {
   return result.reply;
 }
 
-function buildChatHistory(sceneId) {
+function buildChatHistory() {
   return messages.value
     .filter((message) => message.includeInHistory !== false)
     .slice(-8)
@@ -371,36 +452,7 @@ function buildChatHistory(sceneId) {
       role: message.type === "user" ? "user" : "assistant",
       content: message.text
     }))
-    .filter((message) => message.content && message.content.length <= 240)
-    .concat([]);
-}
-
-function triggerAction(action) {
-  const key = `${currentScene.value.id}.${action.id}`;
-  actionStreak.value = lastActionKey.value === key ? actionStreak.value + 1 : 1;
-  lastActionKey.value = key;
-  const reply = getActionReply(action, {
-    streak: actionStreak.value,
-    recentReplies: recentActionReplies.value[key] || []
-  });
-  records.actionCounts[key] = (records.actionCounts[key] || 0) + 1;
-  addEvent(`${currentScene.value.name} · ${action.label}`);
-  saveRecords();
-  playEffect(action.tone);
-  ambientLine.value = randomItem(currentScene.value.ambience.lines);
-  addMessage(reply, "role", { includeInHistory: false });
-  recentActionReplies.value = {
-    ...recentActionReplies.value,
-    [key]: [...(recentActionReplies.value[key] || []), reply].slice(-4)
-  };
-  touchActivity("user");
-}
-
-function cycleAmbient() {
-  ambientLine.value = randomItem(currentScene.value.ambience.lines);
-  addEvent(`声景变化 · ${ambientLine.value}`);
-  playEffect(currentScene.value.id === "fangxian" ? "can" : currentScene.value.id === "boming" ? "wind" : "rain");
-  touchActivity("user");
+    .filter((message) => message.content && message.content.length <= 240);
 }
 
 function addMessage(text, type, options = {}) {
@@ -433,12 +485,94 @@ function touchActivity(source = "system") {
     lastUserActivity.value = timestamp;
     idleStage.value = 0;
   }
+  if (source === "user" || source === "ui") {
+    lastUiActivity.value = timestamp;
+    roomUiVisible.value = true;
+  }
+}
+
+function showRoomUi() {
+  touchActivity("ui");
+}
+
+function hideRoomUi() {
+  if (roomUiLocked.value) return;
+  if (composerFocused.value) return;
+  roomUiVisible.value = false;
+  soundPanelVisible.value = false;
+}
+
+function toggleRoomUiLock() {
+  roomUiLocked.value = !roomUiLocked.value;
+  roomUiVisible.value = true;
+  soundPanelVisible.value = false;
+  touchActivity("ui");
+}
+
+function toggleSoundPanel() {
+  showRoomUi();
+  soundPanelVisible.value = !soundPanelVisible.value;
+}
+
+function handleSceneVolumeInput() {
+  showRoomUi();
+  updateSound();
+}
+
+function onRoomPointerDown(event) {
+  const target = event.target;
+  if (target instanceof HTMLElement && target.closest(".composer, .room-fab, .sound-panel")) return;
+  gesture.pointerId = event.pointerId;
+  gesture.startX = event.clientX;
+  gesture.startY = event.clientY;
+  gesture.tracking = true;
+}
+
+function onRoomPointerUp(event) {
+  if (!gesture.tracking || gesture.pointerId !== event.pointerId) return;
+  const deltaX = event.clientX - gesture.startX;
+  const deltaY = event.clientY - gesture.startY;
+  const fromLeftEdge = gesture.startX <= 36;
+  resetGesture();
+
+  if (fromLeftEdge && deltaX > 84 && Math.abs(deltaY) < 56) {
+    leaveScene();
+    return;
+  }
+
+  if (Math.abs(deltaX) < 12 && Math.abs(deltaY) < 12) {
+    if (roomUiVisible.value && !composerFocused.value) {
+      hideRoomUi();
+      return;
+    }
+    showRoomUi();
+  }
+}
+
+function resetGesture() {
+  gesture.pointerId = null;
+  gesture.startX = 0;
+  gesture.startY = 0;
+  gesture.tracking = false;
+}
+
+function onComposerFocus() {
+  composerFocused.value = true;
+  showRoomUi();
+}
+
+function onComposerBlur() {
+  composerFocused.value = false;
 }
 
 function checkSilence() {
   if (view.value !== "room") return;
   now.value = Date.now();
   const elapsed = Date.now() - lastUserActivity.value;
+  const uiElapsed = Date.now() - lastUiActivity.value;
+  if (!roomUiLocked.value && !composerFocused.value && uiElapsed > 4200) {
+    hideRoomUi();
+  }
   if (elapsed > 120000) {
     if (idleStage.value >= 3) return;
     ambientLine.value = randomItem(currentScene.value.ambience.lines);
@@ -452,7 +586,6 @@ function checkSilence() {
       const line = pickNonRepeatingLine(currentScene.value.silence, lastAutoSilenceLine.value);
       lastAutoSilenceLine.value = line;
       addMessage(line, "role", { includeInHistory: false });
-      playEffect(currentScene.value.id === "fangxian" ? "can" : currentScene.value.id === "boming" ? "wind" : "page");
     }
     idleStage.value = 2;
     return;
@@ -474,40 +607,127 @@ function persistStay() {
   saveRecords();
 }
 
-function openPanel(panel) {
-  activePanel.value = activePanel.value === panel ? "" : panel;
-}
-
-function clearRecords() {
-  Object.assign(records, freshDefaultRecords());
-  saveRecords();
-  updateSound();
-}
-
-function freshDefaultRecords() {
-  return {
-    ...defaultRecords,
-    actionCounts: {},
-    events: []
-  };
-}
-
 function setupAudio() {
   if (audio) return audio;
+  audio = {
+    context: null,
+    master: null,
+    nodes: [],
+    ambientSource: null,
+    ambientGain: null,
+    ambientToken: "",
+    ambientEl: null,
+    nextAmbientEl: null,
+    ambientLevel: 1,
+    nextAmbientLevel: 0,
+    fade: 1,
+    fadeTimer: 0,
+    loopTimer: 0,
+    crossfadeTimer: 0,
+    eventTimer: 0,
+    eventEls: [],
+    voiceEls: []
+  };
   const AudioContext = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContext) return null;
-  const context = new AudioContext();
-  const master = context.createGain();
-  master.connect(context.destination);
-  audio = { context, master, nodes: [] };
+  if (AudioContext) {
+    const context = new AudioContext();
+    const master = context.createGain();
+    master.connect(context.destination);
+    audio.context = context;
+    audio.master = master;
+  }
   updateSound();
   return audio;
 }
 
-function startAmbientSound() {
+function resumeAudioEngine() {
   const engine = setupAudio();
+  if (engine?.context?.state === "suspended") {
+    engine.context.resume().catch(() => {});
+  }
+  return engine;
+}
+
+function startAmbientSound(options = {}) {
+  const engine = resumeAudioEngine();
   if (!engine) return;
   stopAmbientSound(false);
+  if (!records.soundEnabled) return;
+  engine.fade = options.fadeIn ? 0 : 1;
+  const source = ambientAudioFiles[currentScene.value.id];
+  if (source) {
+    if (engine.context) {
+      startBufferedAmbient(engine, source, currentScene.value.id);
+      if (options.fadeIn) fadeAudio(1, 2400);
+      return;
+    }
+    const element = createAudioElement(source, false);
+    engine.ambientEl = element;
+    engine.ambientLevel = 1;
+    engine.nextAmbientLevel = 0;
+    armAmbientElement(engine, element, source);
+    updateSound();
+    element.play().then(() => {
+      scheduleAmbientEvent(randomBetween(FIRST_EVENT_DELAY[0], FIRST_EVENT_DELAY[1]));
+    }).catch(() => {
+      startSyntheticAmbient(engine);
+    });
+    if (options.fadeIn) fadeAudio(1, 2400);
+    return;
+  }
+  startSyntheticAmbient(engine);
+  if (options.fadeIn) fadeAudio(1, 2400);
+}
+
+async function startBufferedAmbient(engine, source, sceneId) {
+  const token = makeId();
+  engine.ambientToken = token;
+  try {
+    const buffer = await loadAmbientBuffer(engine.context, source);
+    if (
+      !records.soundEnabled ||
+      view.value !== "room" ||
+      isLeaving.value ||
+      currentScene.value.id !== sceneId ||
+      engine.ambientToken !== token
+    ) {
+      return;
+    }
+    const sourceNode = engine.context.createBufferSource();
+    const gainNode = engine.context.createGain();
+    sourceNode.buffer = buffer;
+    sourceNode.loop = true;
+    sourceNode.connect(gainNode);
+    gainNode.connect(engine.context.destination);
+    engine.ambientSource = sourceNode;
+    engine.ambientGain = gainNode;
+    updateSound();
+    sourceNode.start(0);
+    scheduleAmbientEvent(randomBetween(FIRST_EVENT_DELAY[0], FIRST_EVENT_DELAY[1]));
+  } catch {
+    if (records.soundEnabled && view.value === "room" && currentScene.value.id === sceneId) {
+      startSyntheticAmbient(engine);
+    }
+  }
+}
+
+function loadAmbientBuffer(context, source) {
+  if (!ambientBufferCache.has(source)) {
+    ambientBufferCache.set(
+      source,
+      fetch(source)
+        .then((response) => {
+          if (!response.ok) throw new Error("ambient_fetch_failed");
+          return response.arrayBuffer();
+        })
+        .then((buffer) => context.decodeAudioData(buffer))
+    );
+  }
+  return ambientBufferCache.get(source);
+}
+
+function startSyntheticAmbient(engine = setupAudio()) {
+  if (!engine?.context || !engine.master) return;
   if (engine.context.state === "suspended") engine.context.resume();
   const baseMap = { weiyang: 210, boming: 132, fangxian: 92 };
   const modMap = { weiyang: 19, boming: 31, fangxian: 47 };
@@ -515,7 +735,7 @@ function startAmbientSound() {
   const gain = engine.context.createGain();
   osc.type = currentScene.value.id === "weiyang" ? "triangle" : "sine";
   osc.frequency.value = baseMap[currentScene.value.id];
-  gain.gain.value = currentScene.value.id === "boming" ? 0.09 : 0.07;
+  gain.gain.value = currentSceneGain() * 0.28;
   osc.connect(gain);
   gain.connect(engine.master);
   osc.start();
@@ -524,7 +744,7 @@ function startAmbientSound() {
   const lowGain = engine.context.createGain();
   low.type = "sine";
   low.frequency.value = modMap[currentScene.value.id];
-  lowGain.gain.value = 0.07;
+  lowGain.gain.value = currentSceneGain() * 0.18;
   low.connect(lowGain);
   lowGain.connect(engine.master);
   low.start();
@@ -534,6 +754,43 @@ function startAmbientSound() {
 
 function stopAmbientSound(clear = true) {
   if (!audio) return;
+  window.clearInterval(audio.fadeTimer);
+  window.clearTimeout(audio.loopTimer);
+  window.clearInterval(audio.crossfadeTimer);
+  window.clearTimeout(audio.eventTimer);
+  audio.ambientToken = "";
+  if (audio.ambientSource) {
+    try { audio.ambientSource.stop(); } catch {}
+    try { audio.ambientSource.disconnect(); } catch {}
+    audio.ambientSource = null;
+  }
+  if (audio.ambientGain) {
+    try { audio.ambientGain.disconnect(); } catch {}
+    audio.ambientGain = null;
+  }
+  if (audio.ambientEl) {
+    audio.ambientEl.pause();
+    audio.ambientEl.currentTime = 0;
+    audio.ambientEl.ontimeupdate = null;
+    audio.ambientEl.onended = null;
+    audio.ambientEl.onloadedmetadata = null;
+    audio.ambientEl.src = "";
+    audio.ambientEl = null;
+  }
+  if (audio.nextAmbientEl) {
+    audio.nextAmbientEl.pause();
+    audio.nextAmbientEl.currentTime = 0;
+    audio.nextAmbientEl.ontimeupdate = null;
+    audio.nextAmbientEl.onended = null;
+    audio.nextAmbientEl.onloadedmetadata = null;
+    audio.nextAmbientEl.src = "";
+    audio.nextAmbientEl = null;
+  }
+  audio.eventEls.forEach((element) => {
+    element.pause();
+    element.src = "";
+  });
+  audio.eventEls = [];
   audio.nodes.forEach((node) => {
     if (typeof node.stop === "function") {
       try { node.stop(); } catch {}
@@ -541,57 +798,201 @@ function stopAmbientSound(clear = true) {
     try { node.disconnect(); } catch {}
   });
   if (clear) audio.nodes = [];
+  audio.fade = 1;
+  audio.ambientLevel = 1;
+  audio.nextAmbientLevel = 0;
+}
+
+function stopVoiceLines() {
+  if (!audio) return;
+  audio.voiceEls.forEach((element) => {
+    element.pause();
+    element.src = "";
+  });
+  audio.voiceEls = [];
+}
+
+function currentSceneGain() {
+  return (ambientVolumes[currentScene.value.id] || 0.5) * (records.sceneVolumes[currentScene.value.id] ?? 1);
 }
 
 function updateSound() {
   if (!audio) return;
-  audio.master.gain.value = records.soundEnabled ? records.volume * 0.2 : 0;
+  const fade = audio.fade ?? 1;
+  if (audio.master) {
+    audio.master.gain.value = records.soundEnabled ? records.volume * 0.2 * fade : 0;
+  }
+  if (audio.ambientGain) {
+    audio.ambientGain.gain.value = records.soundEnabled ? records.volume * currentSceneGain() * fade : 0;
+  }
+  if (audio.ambientEl) {
+    audio.ambientEl.volume = records.soundEnabled ? records.volume * currentSceneGain() * fade * (audio.ambientLevel ?? 1) : 0;
+  }
+  if (audio.nextAmbientEl) {
+    audio.nextAmbientEl.volume = records.soundEnabled ? records.volume * currentSceneGain() * fade * (audio.nextAmbientLevel ?? 0) : 0;
+  }
+}
+
+function fadeAudio(target, duration = 700, onDone) {
+  const engine = setupAudio();
+  if (!engine) return;
+  window.clearInterval(engine.fadeTimer);
+  const start = performance.now();
+  const from = engine.fade ?? 1;
+  const to = clampVolume(target);
+  engine.fadeTimer = window.setInterval(() => {
+    const progress = Math.min(1, (performance.now() - start) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    engine.fade = from + (to - from) * eased;
+    updateSound();
+    if (progress >= 1) {
+      window.clearInterval(engine.fadeTimer);
+      engine.fade = to;
+      updateSound();
+      if (onDone) onDone();
+    }
+  }, 40);
 }
 
 function toggleSound() {
-  records.soundEnabled = !records.soundEnabled;
-  saveRecords();
-  if (records.soundEnabled && view.value === "room") {
-    startAmbientSound();
+  showRoomUi();
+  if (!records.soundEnabled) {
+    records.soundEnabled = true;
+    saveRecords();
+    startAmbientSound({ fadeIn: true });
+    window.setTimeout(() => {
+      if (records.soundEnabled && view.value === "room" && currentScene.value.id === "weiyang") {
+        playVoiceLine("intro");
+      }
+    }, 360);
   } else {
-    stopAmbientSound();
+    fadeAudio(0, 650, () => {
+      records.soundEnabled = false;
+      saveRecords();
+      stopAmbientSound();
+      stopVoiceLines();
+      updateSound();
+    });
   }
   updateSound();
 }
 
-function playEffect(tone) {
-  const engine = setupAudio();
-  if (!engine || !records.soundEnabled) return;
-  if (engine.context.state === "suspended") engine.context.resume();
-  const nowTime = engine.context.currentTime;
-  const osc = engine.context.createOscillator();
-  const gain = engine.context.createGain();
-  const frequencies = {
-    rain: 720,
-    page: 520,
-    cup: 360,
-    lamp: 260,
-    wind: 180,
-    spark: 980,
-    drop: 440,
-    can: 760,
-    cat: 640,
-    stone: 300
+function createAudioElement(source, loop) {
+  const element = new Audio(source);
+  element.preload = "auto";
+  element.loop = loop;
+  element.setAttribute("playsinline", "true");
+  return element;
+}
+
+function armAmbientElement(engine, element, source) {
+  element.onloadedmetadata = () => scheduleAmbientLoop(engine, element, source);
+  element.onended = () => {
+    if (engine.ambientEl === element && records.soundEnabled && view.value === "room" && !isLeaving.value) {
+      beginAmbientCrossfade(engine, element, source);
+    }
   };
-  osc.type = tone === "wind" ? "sine" : "triangle";
-  osc.frequency.setValueAtTime(frequencies[tone] || 500, nowTime);
-  gain.gain.setValueAtTime(0.001, nowTime);
-  gain.gain.exponentialRampToValueAtTime(0.16, nowTime + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.001, nowTime + 0.18);
-  osc.connect(gain);
-  gain.connect(engine.master);
-  osc.start(nowTime);
-  osc.stop(nowTime + 0.2);
+}
+
+function scheduleAmbientLoop(engine, element, source) {
+  window.clearTimeout(engine.loopTimer);
+  if (!records.soundEnabled || view.value !== "room" || engine.ambientEl !== element) return;
+  const duration = Number.isFinite(element.duration) ? element.duration * 1000 : 38000;
+  const delay = Math.max(2500, duration - AMBIENT_CROSSFADE_MS);
+  engine.loopTimer = window.setTimeout(() => {
+    beginAmbientCrossfade(engine, element, source);
+  }, delay);
+}
+
+function beginAmbientCrossfade(engine, currentElement, source) {
+  if (!records.soundEnabled || view.value !== "room" || isLeaving.value || engine.ambientEl !== currentElement || engine.nextAmbientEl) return;
+  const nextElement = createAudioElement(source, false);
+  nextElement.volume = 0;
+  engine.nextAmbientEl = nextElement;
+  engine.nextAmbientLevel = 0;
+  armAmbientElement(engine, nextElement, source);
+  nextElement.play().then(() => {
+    window.clearInterval(engine.crossfadeTimer);
+    const startedAt = performance.now();
+    engine.crossfadeTimer = window.setInterval(() => {
+      const progress = Math.min(1, (performance.now() - startedAt) / AMBIENT_CROSSFADE_MS);
+      const eased = progress * progress * (3 - 2 * progress);
+      engine.ambientLevel = 1 - eased;
+      engine.nextAmbientLevel = eased;
+      updateSound();
+      if (progress >= 1) {
+        window.clearInterval(engine.crossfadeTimer);
+        currentElement.pause();
+        currentElement.src = "";
+        engine.ambientEl = nextElement;
+        engine.nextAmbientEl = null;
+        engine.ambientLevel = 1;
+        engine.nextAmbientLevel = 0;
+        updateSound();
+        scheduleAmbientLoop(engine, nextElement, source);
+      }
+    }, 40);
+  }).catch(() => {
+    engine.nextAmbientEl = null;
+    scheduleAmbientLoop(engine, currentElement, source);
+  });
+}
+
+function scheduleAmbientEvent(delay = randomBetween(EVENT_DELAY[0], EVENT_DELAY[1])) {
+  if (!audio) return;
+  window.clearTimeout(audio.eventTimer);
+  if (!records.soundEnabled || view.value !== "room" || isLeaving.value) return;
+  audio.eventTimer = window.setTimeout(() => {
+    playAmbientEvent();
+    scheduleAmbientEvent();
+  }, delay);
+}
+
+function playAmbientEvent() {
+  if (!audio || !records.soundEnabled || view.value !== "room" || isLeaving.value) return;
+  const list = ambientEventFiles[currentScene.value.id] || [];
+  if (!list.length) return;
+  const item = randomItem(list);
+  const element = createAudioElement(item.source, false);
+  element.volume = records.volume * (records.sceneVolumes[currentScene.value.id] ?? 1) * item.volume * (audio.fade ?? 1);
+  element.onended = () => {
+    audio.eventEls = audio.eventEls.filter((entry) => entry !== element);
+    element.src = "";
+  };
+  audio.eventEls.push(element);
+  element.play().catch(() => {
+    audio.eventEls = audio.eventEls.filter((entry) => entry !== element);
+  });
+}
+
+function playVoiceLine(kind, options = {}) {
+  if (!voiceLineEnabled) return;
+  if (!records.soundEnabled) return;
+  if (view.value !== "room" && !options.allowOutsideRoom) return;
+  const engine = setupAudio();
+  const sceneId = options.sceneId || currentScene.value.id;
+  const item = voiceLineFiles[sceneId]?.[kind];
+  if (!engine || !item) return;
+  const element = createAudioElement(item.source, false);
+  element.volume = records.volume * (records.sceneVolumes[sceneId] ?? 1) * item.volume;
+  element.onended = () => {
+    engine.voiceEls = engine.voiceEls.filter((entry) => entry !== element);
+    element.src = "";
+  };
+  engine.voiceEls.push(element);
+  element.play().catch(() => {
+    engine.voiceEls = engine.voiceEls.filter((entry) => entry !== element);
+  });
+}
+
+function randomBetween(min, max) {
+  return Math.round(min + Math.random() * (max - min));
 }
 
 watch(currentSceneId, () => {
   if (view.value === "room") {
     ambientLine.value = randomItem(currentScene.value.ambience.lines);
+    soundPanelVisible.value = false;
     startAmbientSound();
   }
 });
@@ -604,7 +1005,10 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.clearInterval(tickTimer);
+  window.clearTimeout(transitionTimer);
+  window.clearTimeout(introTimer);
   window.removeEventListener("beforeunload", persistStay);
   stopAmbientSound();
+  stopVoiceLines();
 });
 </script>

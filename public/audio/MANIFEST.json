@@ -1,0 +1,132 @@
+{
+  "generatedAt": "2026-05-10T19:30:00+08:00",
+  "note": "Echo Inn audio manifest. Ambient beds remain AudioLDM2 loops. Random event sounds are real SFX sourced from Mixkit. Legacy AI-generated fx-* and event WAV files were removed from the active project.",
+  "assets": [
+    {
+      "name": "ambient-weiyang-rain.wav",
+      "type": "ambient",
+      "source": "AudioLDM2",
+      "description": "late-night library rain bed"
+    },
+    {
+      "name": "ambient-boming-wind.wav",
+      "type": "ambient",
+      "source": "AudioLDM2",
+      "description": "post-rain rooftop wind bed"
+    },
+    {
+      "name": "ambient-fangxian-store.wav",
+      "type": "ambient",
+      "source": "AudioLDM2",
+      "description": "late-night convenience store entrance bed"
+    },
+    {
+      "name": "voice/weiyang-intro.wav",
+      "type": "voice",
+      "source": "user provided TTS, processed",
+      "description": "weiyang scene intro voice line, lowered peak with short fades"
+    },
+    {
+      "name": "voice/weiyang-leave.wav",
+      "type": "voice",
+      "source": "user provided TTS, processed",
+      "description": "weiyang scene leave voice line, lowered peak with short fades"
+    },
+    {
+      "name": "events/weiyang-page-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "single page turn"
+    },
+    {
+      "name": "events/weiyang-paper-moving-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "pages of paper moving"
+    },
+    {
+      "name": "events/weiyang-chair-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "wooden chair seat squeak"
+    },
+    {
+      "name": "events/weiyang-glass-clink-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "quiet glass clink used as cup-on-table detail"
+    },
+    {
+      "name": "events/weiyang-rain-glass-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "rain on glass"
+    },
+    {
+      "name": "events/boming-rooftop-wind-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "wind on an exposed high place"
+    },
+    {
+      "name": "events/boming-distant-tram-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "slow tram passing in the distance"
+    },
+    {
+      "name": "events/boming-lighter-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "fire match lighting used as a lighter-like accent"
+    },
+    {
+      "name": "events/boming-airplane-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "low airplane flying over"
+    },
+    {
+      "name": "events/fangxian-cat-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "small cat meow"
+    },
+    {
+      "name": "events/fangxian-auto-door-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "automatic door shut"
+    },
+    {
+      "name": "events/fangxian-doorbell-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "modern door bell"
+    },
+    {
+      "name": "events/fangxian-passing-car-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "passing car and urban ambience"
+    },
+    {
+      "name": "events/fangxian-empty-can-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "falling empty can"
+    },
+    {
+      "name": "events/fangxian-plastic-rustle-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "searching in a plastic container, used as a light plastic rustle"
+    },
+    {
+      "name": "events/fangxian-register-beep-real.mp3",
+      "type": "event",
+      "source": "Mixkit",
+      "description": "appliance ready beep used as a distant checkout tone"
+    }
+  ]
+}

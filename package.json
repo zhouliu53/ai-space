@@ -8,7 +8,12 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "start": "node server.js"
+    "start": "node server.js",
+    "assets:webp": "node convert-images.js",
+    "assets:audio": "node scripts/generate-audio-assets.mjs",
+    "assets:audio-real": "node scripts/download-real-audio.mjs",
+    "test:audio": "node scripts/audio-smoke.mjs",
+    "test:ui": "node scripts/playwright-smoke.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-vue": "^5.2.4",
@@ -17,5 +22,9 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "playwright": "^1.59.1",
+    "sharp": "^0.34.5"
   }
 }
