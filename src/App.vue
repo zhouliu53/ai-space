@@ -46,14 +46,13 @@
     </section>
 
     <section class="room-view" aria-label="沉浸场景">
-      <div ref="stageEl" class="stage" aria-hidden="true">
-        <div class="scene-canvas" :style="sceneCanvasStyle">
+      <div class="stage" aria-hidden="true">
+        <div class="scene-canvas">
           <div class="scene-bg"></div>
           <div class="visual-layer visual-cloud visual-cloud-back"></div>
           <div class="visual-layer visual-cloud visual-cloud-front"></div>
           <div class="weather-layer"></div>
           <div class="visual-layer visual-books"></div>
-          <div class="visual-layer visual-cat"></div>
           <div class="visual-layer visual-door-light"></div>
           <div class="visual-layer visual-lamp"></div>
           <div class="light-layer"></div>
@@ -332,7 +331,6 @@ const spaceTransition = ref("idle");
 const pendingSceneId = ref("");
 const soundPanelVisible = ref(false);
 const logEl = ref(null);
-const stageEl = ref(null);
 const enteredAt = ref(Date.now());
 const lastUserActivity = ref(Date.now());
 const lastUiActivity = ref(Date.now());
@@ -347,10 +345,6 @@ const roomUiLocked = ref(false);
 const composerFocused = ref(false);
 const lampState = ref("normal");
 const doorLightState = ref("normal");
-const sceneFrame = reactive({
-  width: 0,
-  height: 0
-});
 const gesture = reactive({
   pointerId: null,
   startX: 0,
@@ -364,7 +358,6 @@ let introTimer = 0;
 let eventCaptionTimer = 0;
 let visualTimer = 0;
 let visualResetTimer = 0;
-let sceneResizeObserver = null;
 let audio = null;
 let roomSession = 0;
 const ambientBufferCache = new Map();
@@ -376,18 +369,6 @@ const visibleMessages = computed(() => messages.value.filter((message) => messag
 const catPositionId = computed(() => records.sceneState.fangxian?.catPosition || "under_lamp");
 const booksLevel = computed(() => records.visualState.weiyang?.booksLevel ?? 1);
 const cloudPreset = computed(() => records.visualState.boming?.cloudPreset ?? 1);
-const sceneCanvasStyle = computed(() => {
-  const aspect = 0.635;
-  const frameWidth = sceneFrame.width || 430;
-  const frameHeight = sceneFrame.height || 720;
-  const frameAspect = frameWidth / frameHeight;
-  const width = frameAspect > aspect ? frameWidth : frameHeight * aspect;
-  const height = frameAspect > aspect ? frameWidth / aspect : frameHeight;
-  return {
-    width: `${Math.ceil(width)}px`,
-    height: `${Math.ceil(height)}px`
-  };
-});
 const visitText = computed(() => `来过 ${Math.max(1, records.visitCount)} 次`);
 const timeState = computed(() => {
   const hour = new Date(now.value).getHours();
@@ -487,13 +468,6 @@ function clampVolume(value) {
 
 function saveRecords() {
   localStorage.setItem("night-persona-records", JSON.stringify(records));
-}
-
-function updateSceneFrame() {
-  if (!stageEl.value) return;
-  const rect = stageEl.value.getBoundingClientRect();
-  sceneFrame.width = rect.width;
-  sceneFrame.height = rect.height;
 }
 
 function maybeUpdateSceneState(sceneId) {
@@ -1415,13 +1389,6 @@ watch(currentSceneId, () => {
 
 onMounted(() => {
   ambientLine.value = randomItem(currentScene.value.ambience.lines);
-  nextTick(updateSceneFrame);
-  if (typeof ResizeObserver !== "undefined") {
-    sceneResizeObserver = new ResizeObserver(updateSceneFrame);
-    if (stageEl.value) sceneResizeObserver.observe(stageEl.value);
-  } else {
-    window.addEventListener("resize", updateSceneFrame);
-  }
   tickTimer = window.setInterval(checkSilence, 1000);
   window.addEventListener("beforeunload", persistStay);
 });
@@ -1433,8 +1400,6 @@ onBeforeUnmount(() => {
   window.clearTimeout(eventCaptionTimer);
   window.clearTimeout(visualTimer);
   window.clearTimeout(visualResetTimer);
-  if (sceneResizeObserver) sceneResizeObserver.disconnect();
-  window.removeEventListener("resize", updateSceneFrame);
   window.removeEventListener("beforeunload", persistStay);
   stopAmbientSound();
   stopVoiceLines();
