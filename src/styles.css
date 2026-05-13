@@ -429,6 +429,7 @@ input:focus-visible {
 }
 
 .stage,
+.scene-canvas,
 .scene-bg,
 .visual-layer,
 .weather-layer,
@@ -443,6 +444,20 @@ input:focus-visible {
 .stage {
   overflow: hidden;
   pointer-events: none;
+  container-type: size;
+}
+
+.scene-canvas {
+  --scene-aspect: 0.635;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: var(--scene-aspect);
+  inset: auto;
+  overflow: hidden;
+  transform: translate3d(-50%, -50%, 0);
+  transform-origin: center;
 }
 
 .scene-bg {
@@ -859,11 +874,31 @@ input:focus-visible {
 }
 
 .app[data-scene="fangxian"] {
-  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-nocat.webp');
+  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-cat-under-lamp.webp');
   --weather-opacity: 0;
   --light-x: 50%;
   --light-y: 27%;
   --light-color: rgba(215, 240, 255, 0.18);
+}
+
+.app[data-scene="fangxian"][data-cat-position="under_lamp"] {
+  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-cat-under-lamp.webp');
+}
+
+.app[data-scene="fangxian"][data-cat-position="near_door"] {
+  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-cat-near-door.webp');
+}
+
+.app[data-scene="fangxian"][data-cat-position="by_wall"] {
+  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-cat-by-wall.webp');
+}
+
+.app[data-scene="fangxian"][data-cat-position="near_fangxian"] {
+  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-cat-near-fangxian.webp');
+}
+
+.app[data-scene="fangxian"][data-cat-position="shadow"] {
+  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-cat-shadow.webp');
 }
 
 .app[data-scene="weiyang"] .visual-books {
@@ -1003,11 +1038,11 @@ input:focus-visible {
 }
 
 .app[data-scene="fangxian"] .visual-cat {
+  display: none;
   inset: auto auto auto auto;
   width: 56px;
   aspect-ratio: 434 / 724;
   opacity: 0.84;
-  background-image: url("./assets/fangxian-cat-sheet-v3.png");
   background-repeat: no-repeat;
   background-size: 500% auto;
   background-position: 0% 50%;
