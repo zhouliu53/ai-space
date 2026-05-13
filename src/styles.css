@@ -873,16 +873,8 @@ input:focus-visible {
   --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-cat-near-door.webp');
 }
 
-.app[data-scene="fangxian"][data-cat-position="by_wall"] {
-  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-cat-by-wall.webp');
-}
-
 .app[data-scene="fangxian"][data-cat-position="near_fangxian"] {
   --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-cat-near-fangxian.webp');
-}
-
-.app[data-scene="fangxian"][data-cat-position="shadow"] {
-  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-cat-shadow.webp');
 }
 
 .app[data-scene="weiyang"] .visual-books {

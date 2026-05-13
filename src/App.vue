@@ -297,11 +297,9 @@ const ambientEventFiles = {
 };
 
 const CAT_POSITIONS = [
-  { id: "under_lamp", label: "路灯下面", weight: 30 },
-  { id: "near_door", label: "自动门旁边", weight: 25 },
-  { id: "by_wall", label: "墙角", weight: 25 },
-  { id: "near_fangxian", label: "方闲脚边", weight: 10 },
-  { id: "shadow", label: "阴影里", weight: 10 }
+  { id: "under_lamp", label: "售货机灯下", weight: 34 },
+  { id: "near_door", label: "自动门旁边", weight: 33 },
+  { id: "near_fangxian", label: "方闲脚边", weight: 33 }
 ];
 
 const voiceLineFiles = {
