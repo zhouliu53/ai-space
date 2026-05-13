@@ -9,7 +9,8 @@
 ## 最近安全提交
 
 - 当前基线提交：`4e16af7 refactor: unify scene event config`
-- 本轮完成后会再提交一次，并同步到服务器目录：`/root/workspace/pc-ai-space-env`
+- 本轮新增渡川提交：`9405814 feat: add dusk train scene`
+- 本轮完成后会同步到服务器目录：`/root/workspace/pc-ai-space-env`
 
 ## 本轮实现思路
 
