@@ -448,7 +448,7 @@ function sanitizeVisualState(value) {
         : 4 * 60 * 60 * 1000
     },
     boming: {
-      cloudPreset: [1, 2].includes(Number(boming.cloudPreset)) ? Number(boming.cloudPreset) : 1,
+      cloudPreset: 1,
       cloudUpdatedAt: Number.isFinite(Number(boming.cloudUpdatedAt)) ? Number(boming.cloudUpdatedAt) : 0,
       cloudMinDurationMs: Number.isFinite(Number(boming.cloudMinDurationMs))
         ? Number(boming.cloudMinDurationMs)
@@ -500,7 +500,6 @@ function maybeUpdateVisualState(sceneId) {
     const elapsed = timestamp - (state.cloudUpdatedAt || 0);
     const minDuration = state.cloudMinDurationMs || 2 * 60 * 60 * 1000;
     if (elapsed >= minDuration) {
-      if (Math.random() < 0.5) state.cloudPreset = pickDifferentNumber([1, 2], state.cloudPreset);
       state.cloudUpdatedAt = timestamp;
       state.cloudMinDurationMs = randomBetween(2, 6) * 60 * 60 * 1000;
       saveRecords();
@@ -542,7 +541,7 @@ function triggerSceneVisualCue(sceneId) {
   }
   if (sceneId === "boming") {
     const state = records.visualState.boming;
-    state.cloudPreset = pickDifferentNumber([1, 2], state.cloudPreset);
+    state.cloudPreset = 1;
     state.cloudUpdatedAt = Date.now();
     saveRecords();
     return;

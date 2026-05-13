@@ -910,10 +910,6 @@ input:focus-visible {
   opacity: 0.64;
 }
 
-.app[data-scene="boming"][data-cloud-preset="2"] {
-  --scene-bg: linear-gradient(180deg, rgba(3, 7, 15, 0.1) 0%, rgba(3, 7, 15, 0) 45%, rgba(3, 7, 15, 0.5) 100%), url('./assets/scene-boming-rooftop.webp');
-}
-
 .app[data-scene="boming"] .visual-cloud {
   opacity: 0.2;
   background:
