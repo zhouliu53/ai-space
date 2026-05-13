@@ -140,21 +140,27 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { getFallbackKey, getFallbackReply, pickNonRepeatingItem, randomItem, scenes } from "./data/scenes";
+import {
+  buildSceneVolumes,
+  getAmbientEventList,
+  getAmbientVolume,
+  getSyntheticAmbient,
+  isValidCatPosition,
+  sceneRuntime
+} from "./data/sceneRuntime";
+
+const sceneIds = Object.keys(scenes);
 
 const defaultRecords = {
   visitCount: 0,
   stayMinutes: 0,
-  favoriteCharacter: "weiyang",
+  favoriteCharacter: sceneRuntime.defaultSceneId,
   soundEnabled: false,
   soundPreferenceVersion: 2,
   silenceEnabled: true,
   slowText: true,
   volume: 0.48,
-  sceneVolumes: {
-    weiyang: 1,
-    boming: 1,
-    fangxian: 1
-  },
+  sceneVolumes: buildSceneVolumes(sceneIds),
   sceneState: {
     fangxian: {
       catPosition: "under_lamp",
@@ -163,11 +169,6 @@ const defaultRecords = {
     }
   },
   visualState: {
-    weiyang: {
-      booksLevel: 1,
-      booksUpdatedAt: 0,
-      booksMinDurationMs: 4 * 60 * 60 * 1000
-    },
     boming: {
       cloudPreset: 1,
       cloudUpdatedAt: 0,
@@ -177,138 +178,6 @@ const defaultRecords = {
   events: []
 };
 
-const ambientAudioFiles = {
-  weiyang: "/audio/ambient-weiyang-rain.mp3?v=3",
-  boming: "/audio/ambient-boming-wind.mp3?v=3",
-  fangxian: "/audio/ambient-fangxian-store.mp3?v=3"
-};
-
-const ambientVolumes = {
-  weiyang: 0.16,
-  boming: 0.13,
-  fangxian: 0.17
-};
-
-const ambientEventFiles = {
-  weiyang: [
-    {
-      id: "page",
-      source: "/audio/events/weiyang-page.mp3?v=3",
-      volume: 0.2,
-      weight: 3,
-      minIntervalMs: 190000,
-      sourceType: "role",
-      label: "未央刚才翻过去一页书",
-      caption: "书页翻过去一页。",
-      displayChance: 0.34,
-      expiresMs: 90000
-    },
-    {
-      id: "radiator",
-      source: "/audio/events/weiyang-radiator.mp3?v=3",
-      volume: 0.12,
-      weight: 1.2,
-      minIntervalMs: 220000,
-      sourceType: "environment",
-      label: "暖气片刚才轻轻响了一下",
-      caption: "暖气片轻轻响了一下。",
-      displayChance: 0.2,
-      expiresMs: 70000
-    }
-  ],
-  boming: [
-    {
-      id: "tram",
-      source: "/audio/events/boming-tram.mp3?v=3",
-      volume: 0.1,
-      weight: 2,
-      minIntervalMs: 210000,
-      sourceType: "environment",
-      label: "很远的电车从城市那边过去了",
-      caption: "很远的电车过去了。",
-      displayChance: 0.16,
-      expiresMs: 80000
-    },
-    {
-      id: "lighter",
-      source: "/audio/events/boming-lighter.mp3?v=3",
-      volume: 0.14,
-      weight: 1.1,
-      minIntervalMs: 260000,
-      sourceType: "role",
-      label: "薄明刚才碰了一下打火机",
-      caption: "打火机轻轻响了一下。",
-      displayChance: 0.28,
-      expiresMs: 90000
-    }
-  ],
-  fangxian: [
-    {
-      id: "cat",
-      source: "/audio/events/fangxian-cat.mp3?v=3",
-      volume: 0.16,
-      weight: 1.4,
-      minIntervalMs: 260000,
-      sourceType: "cat",
-      label: "猫在{catPosition}轻轻叫了一声",
-      caption: "猫醒了一下。",
-      displayChance: 0.3,
-      expiresMs: 120000
-    },
-    {
-      id: "doorbell",
-      source: "/audio/events/fangxian-doorbell.mp3?v=3",
-      volume: 0.13,
-      weight: 1.2,
-      minIntervalMs: 220000,
-      sourceType: "environment",
-      label: "门口那边有辆自行车按了一下铃",
-      caption: "门口响了一下车铃。",
-      displayChance: 0.18,
-      expiresMs: 70000
-    },
-    {
-      id: "wet_car",
-      source: "/audio/events/fangxian-wet-car.mp3?v=3",
-      volume: 0.1,
-      weight: 2.4,
-      minIntervalMs: 130000,
-      sourceType: "environment",
-      label: "远处有车压过湿路面",
-      caption: "",
-      displayChance: 0,
-      expiresMs: 65000
-    },
-    {
-      id: "can_open",
-      source: "/audio/events/fangxian-can-open.mp3?v=3",
-      volume: 0.17,
-      weight: 0.75,
-      minIntervalMs: 360000,
-      sourceType: "role",
-      label: "方闲刚才又拉开了一罐饮料",
-      caption: "他又开了一罐。",
-      displayChance: 0.42,
-      expiresMs: 90000
-    }
-  ]
-};
-
-const CAT_POSITIONS = [
-  { id: "under_lamp", label: "售货机灯下", weight: 34 },
-  { id: "near_door", label: "自动门旁边", weight: 33 },
-  { id: "near_fangxian", label: "方闲脚边", weight: 33 }
-];
-
-const voiceLineFiles = {
-  weiyang: {
-    intro: { source: "/audio/voice/weiyang-intro.wav", volume: 0.52 },
-    leave: { source: "/audio/voice/weiyang-leave.wav", volume: 0.46 }
-  }
-};
-
-const voiceLineEnabled = false;
-
 const AMBIENT_CROSSFADE_MS = 9000;
 const FIRST_EVENT_DELAY = [26000, 52000];
 const EVENT_DELAY = [70000, 160000];
@@ -316,7 +185,7 @@ const EVENT_DELAY = [70000, 160000];
 const sceneList = Object.values(scenes);
 const records = reactive(loadRecords());
 const view = ref("home");
-const currentSceneId = ref(records.favoriteCharacter || "weiyang");
+const currentSceneId = ref(records.favoriteCharacter || sceneRuntime.defaultSceneId);
 const inputText = ref("");
 const messages = ref([]);
 const ambientLine = ref("");
@@ -400,16 +269,12 @@ function sanitizeRecords(value) {
     soundPreferenceVersion: 2,
     visitCount: Number.isFinite(Number(merged.visitCount)) ? Number(merged.visitCount) : 0,
     stayMinutes: Number.isFinite(Number(merged.stayMinutes)) ? Number(merged.stayMinutes) : 0,
-    favoriteCharacter: scenes[merged.favoriteCharacter] ? merged.favoriteCharacter : "weiyang",
+    favoriteCharacter: scenes[merged.favoriteCharacter] ? merged.favoriteCharacter : sceneRuntime.defaultSceneId,
     soundEnabled: shouldResetLegacySound ? false : merged.soundEnabled === true,
     silenceEnabled: merged.silenceEnabled !== false,
     slowText: merged.slowText !== false,
     volume: clampVolume(merged.volume ?? 0.55),
-    sceneVolumes: {
-      weiyang: clampVolume(sceneVolumes.weiyang ?? 1),
-      boming: clampVolume(sceneVolumes.boming ?? 1),
-      fangxian: clampVolume(sceneVolumes.fangxian ?? 1)
-    },
+    sceneVolumes: buildSceneVolumes(sceneIds, sceneVolumes),
     sceneState: sanitizeSceneState(merged.sceneState),
     visualState: sanitizeVisualState(merged.visualState),
     events: Array.isArray(merged.events) ? merged.events.slice(-30) : []
@@ -419,7 +284,7 @@ function sanitizeRecords(value) {
 function sanitizeSceneState(value) {
   const source = value && typeof value === "object" ? value : {};
   const fangxian = source.fangxian && typeof source.fangxian === "object" ? source.fangxian : {};
-  const catPosition = CAT_POSITIONS.some((item) => item.id === fangxian.catPosition)
+  const catPosition = isValidCatPosition(fangxian.catPosition)
     ? fangxian.catPosition
     : "under_lamp";
   return {
@@ -437,16 +302,8 @@ function sanitizeSceneState(value) {
 
 function sanitizeVisualState(value) {
   const source = value && typeof value === "object" ? value : {};
-  const weiyang = source.weiyang && typeof source.weiyang === "object" ? source.weiyang : {};
   const boming = source.boming && typeof source.boming === "object" ? source.boming : {};
   return {
-    weiyang: {
-      booksLevel: [0, 1, 2].includes(Number(weiyang.booksLevel)) ? Number(weiyang.booksLevel) : 1,
-      booksUpdatedAt: Number.isFinite(Number(weiyang.booksUpdatedAt)) ? Number(weiyang.booksUpdatedAt) : 0,
-      booksMinDurationMs: Number.isFinite(Number(weiyang.booksMinDurationMs))
-        ? Number(weiyang.booksMinDurationMs)
-        : 4 * 60 * 60 * 1000
-    },
     boming: {
       cloudPreset: 1,
       cloudUpdatedAt: Number.isFinite(Number(boming.cloudUpdatedAt)) ? Number(boming.cloudUpdatedAt) : 0,
@@ -484,17 +341,6 @@ function maybeUpdateSceneState(sceneId) {
 
 function maybeUpdateVisualState(sceneId) {
   const timestamp = Date.now();
-  if (sceneId === "weiyang") {
-    const state = records.visualState.weiyang;
-    const elapsed = timestamp - (state.booksUpdatedAt || 0);
-    const minDuration = state.booksMinDurationMs || 4 * 60 * 60 * 1000;
-    if (elapsed >= minDuration) {
-      if (Math.random() < 0.34) state.booksLevel = pickDifferentNumber([0, 1, 2], state.booksLevel);
-      state.booksUpdatedAt = timestamp;
-      state.booksMinDurationMs = randomBetween(3, 8) * 60 * 60 * 1000;
-      saveRecords();
-    }
-  }
   if (sceneId === "boming") {
     const state = records.visualState.boming;
     const elapsed = timestamp - (state.cloudUpdatedAt || 0);
@@ -505,11 +351,6 @@ function maybeUpdateVisualState(sceneId) {
       saveRecords();
     }
   }
-}
-
-function pickDifferentNumber(pool, current) {
-  const candidates = pool.filter((item) => item !== Number(current));
-  return candidates[Math.floor(Math.random() * candidates.length)] ?? pool[0];
 }
 
 function resetSceneVisualRuntime(sceneId) {
@@ -555,7 +396,7 @@ function triggerSceneVisualCue(sceneId) {
 }
 
 function pickWeightedCatPosition(currentId) {
-  const pool = CAT_POSITIONS.filter((item) => item.id !== currentId);
+  const pool = sceneRuntime.fangxianCatPositions.filter((item) => item.id !== currentId);
   const total = pool.reduce((sum, item) => sum + item.weight, 0);
   let cursor = Math.random() * total;
   for (const item of pool) {
@@ -567,7 +408,7 @@ function pickWeightedCatPosition(currentId) {
 
 function getCatPositionLabel() {
   const catPosition = records.sceneState.fangxian?.catPosition || "under_lamp";
-  return CAT_POSITIONS.find((item) => item.id === catPosition)?.label || "路灯下面";
+  return sceneRuntime.fangxianCatPositions.find((item) => item.id === catPosition)?.label || "售货机灯下";
 }
 
 function buildSceneStateForRequest(sceneId) {
@@ -955,7 +796,7 @@ function startAmbientSound(options = {}) {
   stopAmbientSound(false);
   if (!records.soundEnabled) return;
   engine.fade = options.fadeIn ? 0 : 1;
-  const source = ambientAudioFiles[currentScene.value.id];
+  const source = sceneRuntime.ambientAudio[currentScene.value.id];
   if (source) {
     if (engine.context) {
       startBufferedAmbient(engine, source, currentScene.value.id);
@@ -1030,12 +871,11 @@ function loadAmbientBuffer(context, source) {
 function startSyntheticAmbient(engine = setupAudio()) {
   if (!engine?.context || !engine.master) return;
   if (engine.context.state === "suspended") engine.context.resume();
-  const baseMap = { weiyang: 210, boming: 132, fangxian: 92 };
-  const modMap = { weiyang: 19, boming: 31, fangxian: 47 };
+  const syntheticAmbient = getSyntheticAmbient(currentScene.value.id);
   const osc = engine.context.createOscillator();
   const gain = engine.context.createGain();
-  osc.type = currentScene.value.id === "weiyang" ? "triangle" : "sine";
-  osc.frequency.value = baseMap[currentScene.value.id];
+  osc.type = syntheticAmbient.oscillator;
+  osc.frequency.value = syntheticAmbient.baseFrequency;
   gain.gain.value = currentSceneGain() * 0.28;
   osc.connect(gain);
   gain.connect(engine.master);
@@ -1044,7 +884,7 @@ function startSyntheticAmbient(engine = setupAudio()) {
   const low = engine.context.createOscillator();
   const lowGain = engine.context.createGain();
   low.type = "sine";
-  low.frequency.value = modMap[currentScene.value.id];
+  low.frequency.value = syntheticAmbient.modFrequency;
   lowGain.gain.value = currentSceneGain() * 0.18;
   low.connect(lowGain);
   lowGain.connect(engine.master);
@@ -1114,7 +954,7 @@ function stopVoiceLines() {
 }
 
 function currentSceneGain() {
-  return (ambientVolumes[currentScene.value.id] || 0.5) * (records.sceneVolumes[currentScene.value.id] ?? 1);
+  return getAmbientVolume(currentScene.value.id) * (records.sceneVolumes[currentScene.value.id] ?? 1);
 }
 
 function updateSound() {
@@ -1167,7 +1007,7 @@ function toggleSound() {
     saveRecords();
     startAmbientSound({ fadeIn: true });
     window.setTimeout(() => {
-      if (records.soundEnabled && view.value === "room" && currentScene.value.id === "weiyang") {
+      if (records.soundEnabled && view.value === "room" && sceneRuntime.voiceLines[currentScene.value.id]?.intro) {
         playVoiceLine("intro");
       }
     }, 360);
@@ -1256,7 +1096,7 @@ function scheduleAmbientEvent(delay = randomBetween(EVENT_DELAY[0], EVENT_DELAY[
 
 function playAmbientEvent() {
   if (!audio || !records.soundEnabled || view.value !== "room" || isLeaving.value) return;
-  const list = ambientEventFiles[currentScene.value.id] || [];
+  const list = getAmbientEventList(currentScene.value.id);
   if (!list.length) return;
   const item = pickAmbientEvent(list, currentScene.value.id);
   if (!item) return;
@@ -1349,12 +1189,12 @@ function clearEventLine() {
 }
 
 function playVoiceLine(kind, options = {}) {
-  if (!voiceLineEnabled) return;
+  if (!sceneRuntime.voiceLinesEnabled) return;
   if (!records.soundEnabled) return;
   if (view.value !== "room" && !options.allowOutsideRoom) return;
   const engine = setupAudio();
   const sceneId = options.sceneId || currentScene.value.id;
-  const item = voiceLineFiles[sceneId]?.[kind];
+  const item = sceneRuntime.voiceLines[sceneId]?.[kind];
   if (!engine || !item) return;
   const element = createAudioElement(item.source, false);
   element.volume = records.volume * (records.sceneVolumes[sceneId] ?? 1) * item.volume;
