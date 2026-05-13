@@ -4,10 +4,7 @@
     :data-view="view"
     :data-scene="currentScene.id"
     :data-transition="spaceTransition || 'idle'"
-    :data-cat-position="catPositionId"
-    :data-lamp-state="lampState"
-    :data-cloud-preset="cloudPreset"
-    :data-door-light="doorLightState"
+    v-bind="sceneVisualAttributes"
   >
     <section class="home-view" aria-label="选择今晚去哪里">
       <div class="city-layer" aria-hidden="true"></div>
@@ -141,11 +138,16 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { getFallbackKey, getFallbackReply, pickNonRepeatingItem, randomItem, scenes } from "./data/scenes";
 import {
+  buildSceneState,
   buildSceneVolumes,
+  buildVisualState,
   getAmbientEventList,
   getAmbientVolume,
+  getCatPositionLabel,
+  getSceneRequestState,
   getSyntheticAmbient,
-  isValidCatPosition,
+  maybeUpdateSceneState as updateRuntimeSceneState,
+  maybeUpdateVisualState as updateRuntimeVisualState,
   sceneRuntime
 } from "./data/sceneRuntime";
 
@@ -161,20 +163,8 @@ const defaultRecords = {
   slowText: true,
   volume: 0.48,
   sceneVolumes: buildSceneVolumes(sceneIds),
-  sceneState: {
-    fangxian: {
-      catPosition: "under_lamp",
-      catPositionUpdatedAt: 0,
-      catPositionMinDurationMs: 3 * 60 * 60 * 1000
-    }
-  },
-  visualState: {
-    boming: {
-      cloudPreset: 1,
-      cloudUpdatedAt: 0,
-      cloudMinDurationMs: 2 * 60 * 60 * 1000
-    }
-  },
+  sceneState: buildSceneState(),
+  visualState: buildVisualState(),
   events: []
 };
 
@@ -231,8 +221,12 @@ const ambientEventState = reactive({});
 
 const currentScene = computed(() => scenes[currentSceneId.value]);
 const visibleMessages = computed(() => messages.value.filter((message) => message.type !== "user").slice(-2));
-const catPositionId = computed(() => records.sceneState.fangxian?.catPosition || "under_lamp");
-const cloudPreset = computed(() => records.visualState.boming?.cloudPreset ?? 1);
+const sceneVisualAttributes = computed(() => ({
+  "data-cat-position": records.sceneState.fangxian?.catPosition || sceneRuntime.sceneStateDefaults.fangxian.catPosition,
+  "data-lamp-state": lampState.value,
+  "data-cloud-preset": records.visualState.boming?.cloudPreset ?? sceneRuntime.visualStateDefaults.boming.cloudPreset,
+  "data-door-light": doorLightState.value
+}));
 const visitText = computed(() => `来过 ${Math.max(1, records.visitCount)} 次`);
 const timeState = computed(() => {
   const hour = new Date(now.value).getHours();
@@ -275,42 +269,9 @@ function sanitizeRecords(value) {
     slowText: merged.slowText !== false,
     volume: clampVolume(merged.volume ?? 0.55),
     sceneVolumes: buildSceneVolumes(sceneIds, sceneVolumes),
-    sceneState: sanitizeSceneState(merged.sceneState),
-    visualState: sanitizeVisualState(merged.visualState),
+    sceneState: buildSceneState(merged.sceneState),
+    visualState: buildVisualState(merged.visualState),
     events: Array.isArray(merged.events) ? merged.events.slice(-30) : []
-  };
-}
-
-function sanitizeSceneState(value) {
-  const source = value && typeof value === "object" ? value : {};
-  const fangxian = source.fangxian && typeof source.fangxian === "object" ? source.fangxian : {};
-  const catPosition = isValidCatPosition(fangxian.catPosition)
-    ? fangxian.catPosition
-    : "under_lamp";
-  return {
-    fangxian: {
-      catPosition,
-      catPositionUpdatedAt: Number.isFinite(Number(fangxian.catPositionUpdatedAt))
-        ? Number(fangxian.catPositionUpdatedAt)
-        : 0,
-      catPositionMinDurationMs: Number.isFinite(Number(fangxian.catPositionMinDurationMs))
-        ? Number(fangxian.catPositionMinDurationMs)
-        : 3 * 60 * 60 * 1000
-    }
-  };
-}
-
-function sanitizeVisualState(value) {
-  const source = value && typeof value === "object" ? value : {};
-  const boming = source.boming && typeof source.boming === "object" ? source.boming : {};
-  return {
-    boming: {
-      cloudPreset: 1,
-      cloudUpdatedAt: Number.isFinite(Number(boming.cloudUpdatedAt)) ? Number(boming.cloudUpdatedAt) : 0,
-      cloudMinDurationMs: Number.isFinite(Number(boming.cloudMinDurationMs))
-        ? Number(boming.cloudMinDurationMs)
-        : 2 * 60 * 60 * 1000
-    }
   };
 }
 
@@ -323,34 +284,11 @@ function saveRecords() {
 }
 
 function maybeUpdateSceneState(sceneId) {
-  if (sceneId !== "fangxian") return;
-  const state = records.sceneState.fangxian;
-  const timestamp = Date.now();
-  const elapsed = timestamp - (state.catPositionUpdatedAt || 0);
-  const minDuration = state.catPositionMinDurationMs || 3 * 60 * 60 * 1000;
-  if (state.catPosition && elapsed < minDuration) return;
-  if (state.catPosition && Math.random() >= 0.35) {
-    state.catPositionUpdatedAt = timestamp;
-    state.catPositionMinDurationMs = randomBetween(2, 8) * 60 * 60 * 1000;
-    return;
-  }
-  state.catPosition = pickWeightedCatPosition(state.catPosition);
-  state.catPositionUpdatedAt = timestamp;
-  state.catPositionMinDurationMs = randomBetween(2, 8) * 60 * 60 * 1000;
+  updateRuntimeSceneState(records.sceneState, sceneId, randomBetween);
 }
 
 function maybeUpdateVisualState(sceneId) {
-  const timestamp = Date.now();
-  if (sceneId === "boming") {
-    const state = records.visualState.boming;
-    const elapsed = timestamp - (state.cloudUpdatedAt || 0);
-    const minDuration = state.cloudMinDurationMs || 2 * 60 * 60 * 1000;
-    if (elapsed >= minDuration) {
-      state.cloudUpdatedAt = timestamp;
-      state.cloudMinDurationMs = randomBetween(2, 6) * 60 * 60 * 1000;
-      saveRecords();
-    }
-  }
+  if (updateRuntimeVisualState(records.visualState, sceneId, randomBetween)) saveRecords();
 }
 
 function resetSceneVisualRuntime(sceneId) {
@@ -371,44 +309,33 @@ function scheduleSceneVisualCue(sceneId, delay = randomBetween(90000, 240000)) {
   }, delay);
 }
 
-function triggerSceneVisualCue(sceneId) {
-  window.clearTimeout(visualResetTimer);
-  if (sceneId === "weiyang") {
+const visualCueHandlers = {
+  weiyang() {
     lampState.value = "bright";
-    visualResetTimer = window.setTimeout(() => {
+    scheduleVisualReset(() => {
       lampState.value = "normal";
     }, randomBetween(5200, 8600));
-    return;
-  }
-  if (sceneId === "boming") {
-    const state = records.visualState.boming;
-    state.cloudPreset = 1;
-    state.cloudUpdatedAt = Date.now();
+  },
+  boming() {
+    records.visualState.boming.cloudPreset = 1;
+    records.visualState.boming.cloudUpdatedAt = Date.now();
     saveRecords();
-    return;
-  }
-  if (sceneId === "fangxian") {
+  },
+  fangxian() {
     doorLightState.value = "bright";
-    visualResetTimer = window.setTimeout(() => {
+    scheduleVisualReset(() => {
       doorLightState.value = "normal";
     }, randomBetween(2200, 3600));
   }
+};
+
+function triggerSceneVisualCue(sceneId) {
+  window.clearTimeout(visualResetTimer);
+  visualCueHandlers[sceneId]?.();
 }
 
-function pickWeightedCatPosition(currentId) {
-  const pool = sceneRuntime.fangxianCatPositions.filter((item) => item.id !== currentId);
-  const total = pool.reduce((sum, item) => sum + item.weight, 0);
-  let cursor = Math.random() * total;
-  for (const item of pool) {
-    cursor -= item.weight;
-    if (cursor <= 0) return item.id;
-  }
-  return pool[0]?.id || "under_lamp";
-}
-
-function getCatPositionLabel() {
-  const catPosition = records.sceneState.fangxian?.catPosition || "under_lamp";
-  return sceneRuntime.fangxianCatPositions.find((item) => item.id === catPosition)?.label || "售货机灯下";
+function scheduleVisualReset(callback, delay) {
+  visualResetTimer = window.setTimeout(callback, delay);
 }
 
 function buildSceneStateForRequest(sceneId) {
@@ -419,8 +346,8 @@ function buildSceneStateForRequest(sceneId) {
     ageSec: Math.max(0, Math.round((Date.now() - event.at) / 1000))
   }));
   return {
-    recentAudibleEvents: activeEvents,
-    catPosition: sceneId === "fangxian" ? getCatPositionLabel() : ""
+    ...getSceneRequestState(sceneId, records.sceneState),
+    recentAudibleEvents: activeEvents
   };
 }
 
@@ -1180,7 +1107,7 @@ function maybeShowEventLine(item) {
 }
 
 function resolveEventText(text) {
-  return String(text || "").replace("{catPosition}", getCatPositionLabel()).trim();
+  return String(text || "").replace("{catPosition}", getCatPositionLabel(records.sceneState)).trim();
 }
 
 function clearEventLine() {

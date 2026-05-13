@@ -22,6 +22,20 @@ export const sceneRuntime = {
       leave: { source: "/audio/voice/weiyang-leave.wav", volume: 0.46 }
     }
   },
+  sceneStateDefaults: {
+    fangxian: {
+      catPosition: "under_lamp",
+      catPositionUpdatedAt: 0,
+      catPositionMinDurationMs: 3 * 60 * 60 * 1000
+    }
+  },
+  visualStateDefaults: {
+    boming: {
+      cloudPreset: 1,
+      cloudUpdatedAt: 0,
+      cloudMinDurationMs: 2 * 60 * 60 * 1000
+    }
+  },
   fangxianCatPositions: [
     { id: "under_lamp", label: "售货机灯下", weight: 34 },
     { id: "near_door", label: "自动门旁边", weight: 33 },
@@ -137,6 +151,87 @@ export function buildSceneVolumes(sceneIds, savedVolumes = {}) {
   return Object.fromEntries(sceneIds.map((id) => [id, clampVolume(savedVolumes[id] ?? 1)]));
 }
 
+export function buildSceneState(savedState = {}) {
+  const fangxian = savedState.fangxian && typeof savedState.fangxian === "object" ? savedState.fangxian : {};
+  return {
+    ...sceneRuntime.sceneStateDefaults,
+    fangxian: {
+      ...sceneRuntime.sceneStateDefaults.fangxian,
+      catPosition: isValidCatPosition(fangxian.catPosition)
+        ? fangxian.catPosition
+        : sceneRuntime.sceneStateDefaults.fangxian.catPosition,
+      catPositionUpdatedAt: numberOr(fangxian.catPositionUpdatedAt, sceneRuntime.sceneStateDefaults.fangxian.catPositionUpdatedAt),
+      catPositionMinDurationMs: numberOr(
+        fangxian.catPositionMinDurationMs,
+        sceneRuntime.sceneStateDefaults.fangxian.catPositionMinDurationMs
+      )
+    }
+  };
+}
+
+export function buildVisualState(savedState = {}) {
+  const boming = savedState.boming && typeof savedState.boming === "object" ? savedState.boming : {};
+  return {
+    ...sceneRuntime.visualStateDefaults,
+    boming: {
+      ...sceneRuntime.visualStateDefaults.boming,
+      cloudPreset: 1,
+      cloudUpdatedAt: numberOr(boming.cloudUpdatedAt, sceneRuntime.visualStateDefaults.boming.cloudUpdatedAt),
+      cloudMinDurationMs: numberOr(boming.cloudMinDurationMs, sceneRuntime.visualStateDefaults.boming.cloudMinDurationMs)
+    }
+  };
+}
+
+export function maybeUpdateSceneState(sceneState, sceneId, randomBetween, now = Date.now()) {
+  if (sceneId !== "fangxian") return false;
+  const state = sceneState.fangxian;
+  const elapsed = now - (state.catPositionUpdatedAt || 0);
+  const minDuration = state.catPositionMinDurationMs || sceneRuntime.sceneStateDefaults.fangxian.catPositionMinDurationMs;
+  if (state.catPosition && elapsed < minDuration) return false;
+  if (state.catPosition && Math.random() >= 0.35) {
+    state.catPositionUpdatedAt = now;
+    state.catPositionMinDurationMs = randomBetween(2, 8) * 60 * 60 * 1000;
+    return true;
+  }
+  state.catPosition = pickWeightedCatPosition(state.catPosition);
+  state.catPositionUpdatedAt = now;
+  state.catPositionMinDurationMs = randomBetween(2, 8) * 60 * 60 * 1000;
+  return true;
+}
+
+export function maybeUpdateVisualState(visualState, sceneId, randomBetween, now = Date.now()) {
+  if (sceneId !== "boming") return false;
+  const state = visualState.boming;
+  const elapsed = now - (state.cloudUpdatedAt || 0);
+  const minDuration = state.cloudMinDurationMs || sceneRuntime.visualStateDefaults.boming.cloudMinDurationMs;
+  if (elapsed < minDuration) return false;
+  state.cloudUpdatedAt = now;
+  state.cloudMinDurationMs = randomBetween(2, 6) * 60 * 60 * 1000;
+  return true;
+}
+
+export function getCatPositionLabel(sceneState) {
+  const catPosition = sceneState.fangxian?.catPosition || sceneRuntime.sceneStateDefaults.fangxian.catPosition;
+  return sceneRuntime.fangxianCatPositions.find((item) => item.id === catPosition)?.label || "售货机灯下";
+}
+
+export function pickWeightedCatPosition(currentId) {
+  const pool = sceneRuntime.fangxianCatPositions.filter((item) => item.id !== currentId);
+  const total = pool.reduce((sum, item) => sum + item.weight, 0);
+  let cursor = Math.random() * total;
+  for (const item of pool) {
+    cursor -= item.weight;
+    if (cursor <= 0) return item.id;
+  }
+  return pool[0]?.id || sceneRuntime.sceneStateDefaults.fangxian.catPosition;
+}
+
+export function getSceneRequestState(sceneId, sceneState) {
+  return {
+    catPosition: sceneId === "fangxian" ? getCatPositionLabel(sceneState) : ""
+  };
+}
+
 export function getAmbientEventList(sceneId) {
   return sceneRuntime.ambientEvents[sceneId] || [];
 }
@@ -159,4 +254,8 @@ export function isValidCatPosition(id) {
 
 function clampVolume(value) {
   return Math.min(1, Math.max(0, Number.isFinite(Number(value)) ? Number(value) : 0));
+}
+
+function numberOr(value, fallback) {
+  return Number.isFinite(Number(value)) ? Number(value) : fallback;
 }
