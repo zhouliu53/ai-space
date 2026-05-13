@@ -61,16 +61,20 @@ input:disabled {
 .home-view,
 .room-view {
   height: 100%;
-  transition: opacity 520ms cubic-bezier(0.4, 0, 0.2, 1), transform 520ms cubic-bezier(0.4, 0, 0.2, 1);
+  opacity: 1;
+  will-change: opacity, transform, filter;
+  backface-visibility: hidden;
+  transform: translateZ(0);
 }
 
 .app[data-view="room"] .home-view,
 .app[data-view="home"] .room-view {
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   position: absolute;
   inset: 0;
-  transform: scale(1.015) translateY(-8px);
+  transform: translateZ(0);
 }
 
 .home-view {
@@ -274,7 +278,7 @@ h1 {
 
 .scene-card[data-card="boming"] {
   --card-bg: linear-gradient(135deg, rgba(63, 73, 100, 0.52), rgba(10, 13, 24, 0.86));
-  --card-image: url('./assets/scene-boming-rooftop.webp');
+  --card-image: url('./assets/scene-boming-railing.webp');
   right: 4%;
   top: 34%;
   animation-delay: -3.2s;
@@ -426,12 +430,14 @@ input:focus-visible {
 
 .stage,
 .scene-bg,
+.visual-layer,
 .weather-layer,
 .light-layer,
 .foreground,
 .room-hit-area {
   position: absolute;
   inset: 0;
+  backface-visibility: hidden;
 }
 
 .stage {
@@ -443,7 +449,8 @@ input:focus-visible {
   background: var(--scene-bg);
   background-size: cover;
   background-position: center;
-  animation: scene-fade-in 800ms ease-out, scene-breathe 18s ease-in-out infinite;
+  transform: translateZ(0);
+  animation: scene-breathe 18s ease-in-out infinite;
 }
 
 .weather-layer {
@@ -451,6 +458,24 @@ input:focus-visible {
   background-image: linear-gradient(115deg, transparent 0 45%, rgba(255, 255, 255, 0.23) 48%, transparent 52% 100%);
   background-size: 22px 78px;
   animation: none;
+}
+
+.visual-layer {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateZ(0);
+  will-change: opacity, transform;
+}
+
+.visual-books,
+.visual-cat,
+.visual-door-light,
+.visual-lamp {
+  z-index: 1;
+}
+
+.visual-cloud {
+  z-index: 0;
 }
 
 .app[data-scene="weiyang"] .weather-layer {
@@ -538,6 +563,9 @@ input:focus-visible {
   z-index: 7;
   pointer-events: none;
   opacity: 0;
+  will-change: opacity, backdrop-filter;
+  backface-visibility: hidden;
+  transform: translateZ(0);
   background:
     linear-gradient(180deg, rgba(2, 4, 10, 0.98), rgba(3, 5, 12, 0.92)),
     rgba(3, 5, 12, 0.94);
@@ -634,6 +662,25 @@ input:focus-visible {
   line-height: 1.8;
   letter-spacing: 0.02em;
   text-shadow: 0 4px 18px rgba(0, 0, 0, 0.92);
+}
+
+.event-line {
+  width: min(58%, 250px);
+  min-height: 20px;
+  margin: -4px 0 0;
+  color: rgba(248, 246, 235, 0.52);
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: 0;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.94);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 900ms ease, transform 900ms ease;
+}
+
+.event-line.visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .message-log {
@@ -804,7 +851,7 @@ input:focus-visible {
 }
 
 .app[data-scene="boming"] {
-  --scene-bg: linear-gradient(180deg, rgba(3, 7, 15, 0.24) 0%, rgba(3, 7, 15, 0.04) 45%, rgba(3, 7, 15, 0.58) 100%), url('./assets/scene-boming-rooftop.webp');
+  --scene-bg: linear-gradient(180deg, rgba(3, 7, 15, 0.14) 0%, rgba(3, 7, 15, 0.02) 45%, rgba(3, 7, 15, 0.52) 100%), url('./assets/scene-boming-railing.webp');
   --weather-opacity: 0;
   --light-x: 72%;
   --light-y: 24%;
@@ -812,11 +859,245 @@ input:focus-visible {
 }
 
 .app[data-scene="fangxian"] {
-  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront.webp');
+  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-nocat.webp');
   --weather-opacity: 0;
   --light-x: 50%;
   --light-y: 27%;
   --light-color: rgba(215, 240, 255, 0.18);
+}
+
+.app[data-scene="weiyang"] .visual-books {
+  inset: auto auto 25% 4%;
+  width: 78px;
+  height: 34px;
+  opacity: 0.56;
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, rgba(223, 178, 108, 0.22), rgba(39, 27, 17, 0.68)),
+    linear-gradient(90deg, rgba(10, 8, 6, 0.9) 0 20%, rgba(118, 78, 39, 0.72) 20% 26%, rgba(19, 13, 9, 0.85) 26% 54%, rgba(146, 101, 54, 0.58) 54% 61%, rgba(12, 9, 7, 0.92) 61% 100%);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 230, 184, 0.12);
+  transition: opacity 900ms ease, width 900ms ease, transform 900ms ease;
+}
+
+.app[data-scene="weiyang"][data-books-level="0"] .visual-books {
+  width: 54px;
+  opacity: 0.42;
+  transform: translateY(3px);
+}
+
+.app[data-scene="weiyang"][data-books-level="2"] .visual-books {
+  width: 102px;
+  opacity: 0.68;
+  transform: translateY(-1px);
+}
+
+.app[data-scene="weiyang"] .visual-books::before,
+.app[data-scene="weiyang"] .visual-books::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: rgba(231, 190, 123, 0.16);
+}
+
+.app[data-scene="weiyang"] .visual-books::before {
+  top: 7px;
+}
+
+.app[data-scene="weiyang"] .visual-books::after {
+  bottom: 7px;
+}
+
+.app[data-scene="weiyang"] .visual-lamp {
+  opacity: 0.28;
+  background:
+    radial-gradient(circle at 76% 54%, rgba(255, 207, 122, 0.32), transparent 15%),
+    radial-gradient(circle at 80% 55%, rgba(255, 184, 86, 0.18), transparent 27%);
+  mix-blend-mode: screen;
+  transition: opacity 2600ms ease;
+}
+
+.app[data-scene="weiyang"] .visual-door-light {
+  opacity: 0.16;
+  background:
+    linear-gradient(105deg, transparent 10%, rgba(158, 186, 232, 0.05) 28%, rgba(255, 224, 169, 0.09) 44%, transparent 58%),
+    radial-gradient(ellipse at 28% 34%, rgba(126, 150, 188, 0.14), transparent 30%);
+  mix-blend-mode: screen;
+  animation: window-sheen 18s ease-in-out infinite;
+}
+
+.app[data-scene="weiyang"] .foreground::before {
+  content: "";
+  position: absolute;
+  inset: 38% 10% 16% 52%;
+  background: radial-gradient(ellipse at 62% 36%, rgba(255, 210, 124, 0.18), transparent 42%);
+  opacity: 0.18;
+  filter: blur(28px);
+  mix-blend-mode: screen;
+  animation: room-ember 15s ease-in-out infinite;
+}
+
+.app[data-scene="weiyang"][data-lamp-state="bright"] .visual-lamp {
+  opacity: 0.5;
+}
+
+.app[data-scene="boming"] .visual-cloud {
+  opacity: 0.2;
+  background:
+    radial-gradient(ellipse at 18% 30%, rgba(154, 173, 207, 0.2), transparent 28%),
+    radial-gradient(ellipse at 78% 24%, rgba(111, 128, 166, 0.18), transparent 30%),
+    linear-gradient(90deg, transparent, rgba(166, 179, 214, 0.08), transparent);
+  background-size: 120% 100%;
+  mix-blend-mode: screen;
+}
+
+.app[data-scene="boming"] .visual-cloud-back {
+  animation: cloud-drift-back 76s linear infinite;
+}
+
+.app[data-scene="boming"] .visual-cloud-front {
+  opacity: 0.14;
+  filter: blur(1px);
+  animation: cloud-drift-front 48s linear infinite;
+}
+
+.app[data-scene="boming"][data-cloud-preset="2"] .visual-cloud-back {
+  opacity: 0.16;
+  transform: translateY(2%);
+}
+
+.app[data-scene="boming"][data-cloud-preset="3"] .visual-cloud-front {
+  opacity: 0.24;
+  transform: translateY(-3%);
+}
+
+.app[data-scene="boming"] .visual-lamp {
+  opacity: 0.18;
+  background:
+    radial-gradient(circle at 24% 67%, rgba(143, 181, 207, 0.16), transparent 12%),
+    radial-gradient(circle at 68% 65%, rgba(190, 174, 226, 0.12), transparent 10%);
+  animation: far-city-light 11s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+
+.app[data-scene="boming"] .visual-door-light {
+  opacity: 0.14;
+  background:
+    linear-gradient(180deg, transparent 54%, rgba(178, 196, 235, 0.08) 68%, transparent 80%),
+    radial-gradient(ellipse at 50% 78%, rgba(186, 172, 224, 0.1), transparent 28%);
+  mix-blend-mode: screen;
+  animation: horizon-breathe 16s ease-in-out infinite;
+}
+
+.app[data-scene="boming"] .foreground::before {
+  content: "";
+  position: absolute;
+  inset: 62% 4% 4% 4%;
+  background: linear-gradient(180deg, rgba(177, 204, 246, 0.08), transparent 26%);
+  opacity: 0.22;
+  filter: blur(2px);
+  mix-blend-mode: screen;
+  animation: puddle-shift 18s ease-in-out infinite;
+}
+
+.app[data-scene="fangxian"] .visual-cat {
+  inset: auto auto auto auto;
+  width: 56px;
+  aspect-ratio: 434 / 724;
+  opacity: 0.84;
+  background-image: url("./assets/fangxian-cat-sheet-v3.png");
+  background-repeat: no-repeat;
+  background-size: 500% auto;
+  background-position: 0% 50%;
+  filter: brightness(0.78) saturate(0.82) contrast(0.94) drop-shadow(0 9px 14px rgba(0, 0, 0, 0.42));
+  transform-origin: center bottom;
+  transition: opacity 520ms ease, transform 520ms ease, filter 520ms ease;
+}
+
+.app[data-scene="fangxian"] .visual-cat::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 12%;
+  bottom: 1px;
+  height: 12px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.3), transparent 72%);
+  opacity: 0.7;
+  filter: blur(4px);
+  transform: translateY(46%);
+}
+
+.app[data-scene="fangxian"][data-cat-position="under_lamp"] .visual-cat {
+  left: 68.2%;
+  top: 68.2%;
+  width: 54px;
+  opacity: 0.9;
+  background-position: 0% 50%;
+  filter: brightness(0.82) saturate(0.86) contrast(0.96) drop-shadow(0 9px 14px rgba(0, 0, 0, 0.38));
+  transform: rotate(-2deg);
+}
+
+.app[data-scene="fangxian"][data-cat-position="near_door"] .visual-cat {
+  left: 49.4%;
+  top: 69%;
+  width: 52px;
+  background-position: 50% 50%;
+  transform: rotate(1deg);
+}
+
+.app[data-scene="fangxian"][data-cat-position="by_wall"] .visual-cat {
+  left: 11.6%;
+  top: 73.2%;
+  width: 48px;
+  opacity: 0.62;
+  background-position: 25% 50%;
+  filter: brightness(0.68) saturate(0.76) contrast(0.92) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.44));
+  transform: rotate(-3deg);
+}
+
+.app[data-scene="fangxian"][data-cat-position="near_fangxian"] .visual-cat {
+  left: 40.8%;
+  top: 76%;
+  width: 50px;
+  opacity: 0.78;
+  background-position: 75% 50%;
+  filter: brightness(0.74) saturate(0.8) contrast(0.94) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.42));
+  transform: rotate(2deg);
+}
+
+.app[data-scene="fangxian"][data-cat-position="shadow"] .visual-cat {
+  left: 82.6%;
+  top: 73.6%;
+  width: 44px;
+  opacity: 0.4;
+  background-position: 100% 50%;
+  filter: brightness(0.62) saturate(0.7) contrast(0.88) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.34));
+  transform: rotate(-5deg);
+}
+
+.app[data-scene="fangxian"] .visual-door-light {
+  opacity: 0.16;
+  background: radial-gradient(ellipse at 57% 34%, rgba(205, 235, 255, 0.2), transparent 22%);
+  mix-blend-mode: screen;
+  transition: opacity 1600ms ease;
+}
+
+.app[data-scene="fangxian"][data-door-light="bright"] .visual-door-light {
+  opacity: 0.32;
+}
+
+.app[data-scene="fangxian"] .foreground::before {
+  content: "";
+  position: absolute;
+  inset: 46% 18% 6% 48%;
+  background:
+    radial-gradient(ellipse at 32% 18%, rgba(170, 225, 255, 0.14), transparent 30%),
+    linear-gradient(180deg, rgba(182, 228, 255, 0.08), transparent 36%);
+  opacity: 0.16;
+  mix-blend-mode: screen;
+  animation: sign-hum 14s ease-in-out infinite;
 }
 
 .app[data-scene="weiyang"] .dialogue-zone {
@@ -836,6 +1117,11 @@ input:focus-visible {
   color: rgba(210, 230, 242, 0.34);
 }
 
+.app[data-scene="boming"] .event-line {
+  width: min(44%, 200px);
+  color: rgba(218, 235, 244, 0.42);
+}
+
 .app[data-scene="boming"] .bubble {
   max-width: min(58%, 240px);
   line-height: 1.9;
@@ -848,6 +1134,10 @@ input:focus-visible {
 
 .app[data-scene="fangxian"] .ambient-line {
   color: rgba(220, 242, 242, 0.34);
+}
+
+.app[data-scene="fangxian"] .event-line {
+  color: rgba(219, 244, 238, 0.48);
 }
 
 .app[data-scene="fangxian"] .bubble {
@@ -868,6 +1158,38 @@ input:focus-visible {
 @keyframes scene-breathe {
   0%, 100% { transform: scale(1); filter: brightness(0.98) saturate(0.96); }
   50% { transform: scale(1.012); filter: brightness(1.04) saturate(1.04); }
+}
+
+@keyframes cloud-drift-back {
+  0% { background-position: 0 0; }
+  100% { background-position: 34% 0; }
+}
+
+@keyframes cloud-drift-front {
+  0% { background-position: 0 0; }
+  100% { background-position: -42% 0; }
+}
+
+@keyframes far-city-light {
+  0%, 100% { opacity: 0.14; }
+  42% { opacity: 0.22; }
+  48% { opacity: 0.12; }
+  56% { opacity: 0.2; }
+}
+
+@keyframes window-sheen {
+  0%, 100% { opacity: 0.12; transform: translateX(-1%) translateY(0); }
+  50% { opacity: 0.2; transform: translateX(1.6%) translateY(-0.6%); }
+}
+
+@keyframes room-ember {
+  0%, 100% { opacity: 0.14; transform: scale(1); }
+  50% { opacity: 0.24; transform: scale(1.05); }
+}
+
+@keyframes horizon-breathe {
+  0%, 100% { opacity: 0.1; transform: translateY(0); }
+  50% { opacity: 0.18; transform: translateY(-0.6%); }
 }
 
 @keyframes curtain-rise {

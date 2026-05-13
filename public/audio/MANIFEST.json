@@ -1,132 +1,84 @@
 {
-  "generatedAt": "2026-05-10T19:30:00+08:00",
-  "note": "Echo Inn audio manifest. Ambient beds remain AudioLDM2 loops. Random event sounds are real SFX sourced from Mixkit. Legacy AI-generated fx-* and event WAV files were removed from the active project.",
+  "generatedAt": "2026-05-11T22:30:00+08:00",
+  "note": "Active soundscape manifest. User-provided real sounds in sound_effects are copied into public/audio. Ambient beds are continuous scene beds; event sounds are sparse autonomous scene events. Event captions are intentionally probabilistic and do not enter chat history.",
   "assets": [
     {
-      "name": "ambient-weiyang-rain.wav",
+      "name": "ambient-weiyang-rain.mp3",
       "type": "ambient",
-      "source": "AudioLDM2",
-      "description": "late-night library rain bed"
+      "source": "sound_effects/未央/soundsforyou-light-rain-ambient-114354.mp3",
+      "description": "Weiyang library rain ambient bed"
     },
     {
-      "name": "ambient-boming-wind.wav",
+      "name": "ambient-boming-wind.mp3",
       "type": "ambient",
-      "source": "AudioLDM2",
-      "description": "post-rain rooftop wind bed"
+      "source": "sound_effects/薄明/soundreality-wind-outside-room-tone-457957.mp3",
+      "description": "Boming rooftop wind ambient bed"
     },
     {
-      "name": "ambient-fangxian-store.wav",
+      "name": "ambient-fangxian-store.mp3",
       "type": "ambient",
-      "source": "AudioLDM2",
-      "description": "late-night convenience store entrance bed"
+      "source": "sound_effects/方闲/freesound_community-refrigerator-hum-28604.mp3",
+      "description": "Fangxian convenience store refrigerator hum ambient bed"
     },
     {
       "name": "voice/weiyang-intro.wav",
       "type": "voice",
-      "source": "user provided TTS, processed",
-      "description": "weiyang scene intro voice line, lowered peak with short fades"
+      "source": "user provided TTS, currently disabled by voiceLineEnabled",
+      "description": "Weiyang scene intro voice line"
     },
     {
       "name": "voice/weiyang-leave.wav",
       "type": "voice",
-      "source": "user provided TTS, processed",
-      "description": "weiyang scene leave voice line, lowered peak with short fades"
+      "source": "user provided TTS, currently disabled by voiceLineEnabled",
+      "description": "Weiyang scene leave voice line"
     },
     {
-      "name": "events/weiyang-page-real.mp3",
+      "name": "events/weiyang-page.mp3",
       "type": "event",
-      "source": "Mixkit",
-      "description": "single page turn"
+      "source": "sound_effects/未央/freesound_community-turning-book-page-79935.mp3",
+      "description": "Weiyang page turn, role-related event, occasional caption"
     },
     {
-      "name": "events/weiyang-paper-moving-real.mp3",
+      "name": "events/weiyang-radiator.mp3",
       "type": "event",
-      "source": "Mixkit",
-      "description": "pages of paper moving"
+      "source": "sound_effects/未央/freesound_community-click_1metal-98339.mp3",
+      "description": "Weiyang radiator or old metal tick, low-probability caption"
     },
     {
-      "name": "events/weiyang-chair-real.mp3",
+      "name": "events/boming-tram.mp3",
       "type": "event",
-      "source": "Mixkit",
-      "description": "wooden chair seat squeak"
+      "source": "sound_effects/薄明/u_qpnn33g0a0-citystreettram-294464.mp3",
+      "description": "Boming distant city tram, low-probability caption"
     },
     {
-      "name": "events/weiyang-glass-clink-real.mp3",
+      "name": "events/boming-lighter.mp3",
       "type": "event",
-      "source": "Mixkit",
-      "description": "quiet glass clink used as cup-on-table detail"
+      "source": "C:/Users/zhouliu53/Downloads/sound_effects/薄明/freesound_community-lighter-6324.mp3",
+      "description": "Boming lighter click, role-related event, occasional caption"
     },
     {
-      "name": "events/weiyang-rain-glass-real.mp3",
+      "name": "events/fangxian-cat.mp3",
       "type": "event",
-      "source": "Mixkit",
-      "description": "rain on glass"
+      "source": "C:/Users/zhouliu53/Downloads/mariannlapjai-cat-meow-367165.mp3",
+      "description": "Fangxian cat meow, updates short-term scene state"
     },
     {
-      "name": "events/boming-rooftop-wind-real.mp3",
+      "name": "events/fangxian-doorbell.mp3",
       "type": "event",
-      "source": "Mixkit",
-      "description": "wind on an exposed high place"
+      "source": "/root/workspace/ai-space/public/audio/events/fangxian-bicycle-bell.mp3",
+      "description": "Fangxian nearby bicycle bell, occasional caption"
     },
     {
-      "name": "events/boming-distant-tram-real.mp3",
+      "name": "events/fangxian-wet-car.mp3",
       "type": "event",
-      "source": "Mixkit",
-      "description": "slow tram passing in the distance"
+      "source": "sound_effects/方闲/freesound_community-passing-car-wet-road-6940.mp3",
+      "description": "Fangxian passing car on wet road, no caption by default"
     },
     {
-      "name": "events/boming-lighter-real.mp3",
+      "name": "events/fangxian-can-open.mp3",
       "type": "event",
-      "source": "Mixkit",
-      "description": "fire match lighting used as a lighter-like accent"
-    },
-    {
-      "name": "events/boming-airplane-real.mp3",
-      "type": "event",
-      "source": "Mixkit",
-      "description": "low airplane flying over"
-    },
-    {
-      "name": "events/fangxian-cat-real.mp3",
-      "type": "event",
-      "source": "Mixkit",
-      "description": "small cat meow"
-    },
-    {
-      "name": "events/fangxian-auto-door-real.mp3",
-      "type": "event",
-      "source": "Mixkit",
-      "description": "automatic door shut"
-    },
-    {
-      "name": "events/fangxian-doorbell-real.mp3",
-      "type": "event",
-      "source": "Mixkit",
-      "description": "modern door bell"
-    },
-    {
-      "name": "events/fangxian-passing-car-real.mp3",
-      "type": "event",
-      "source": "Mixkit",
-      "description": "passing car and urban ambience"
-    },
-    {
-      "name": "events/fangxian-empty-can-real.mp3",
-      "type": "event",
-      "source": "Mixkit",
-      "description": "falling empty can"
-    },
-    {
-      "name": "events/fangxian-plastic-rustle-real.mp3",
-      "type": "event",
-      "source": "Mixkit",
-      "description": "searching in a plastic container, used as a light plastic rustle"
-    },
-    {
-      "name": "events/fangxian-register-beep-real.mp3",
-      "type": "event",
-      "source": "Mixkit",
-      "description": "appliance ready beep used as a distant checkout tone"
+      "source": "sound_effects/方闲/oxidvideos-soda-can-open-183214.mp3",
+      "description": "Fangxian soda can opening, role-related event, occasional caption"
     }
   ]
 }

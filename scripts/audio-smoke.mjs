@@ -2,27 +2,19 @@ import { readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const files = [
-  ["ambient-weiyang-rain.wav", "ambient"],
-  ["ambient-boming-wind.wav", "ambient"],
-  ["ambient-fangxian-store.wav", "ambient"],
+  ["ambient-weiyang-rain.mp3", "ambient-mp3"],
+  ["ambient-boming-wind.mp3", "ambient-mp3"],
+  ["ambient-fangxian-store.mp3", "ambient-mp3"],
   ["voice/weiyang-intro.wav", "voice"],
   ["voice/weiyang-leave.wav", "voice"],
-  ["events/weiyang-page-real.mp3", "event-mp3"],
-  ["events/weiyang-paper-moving-real.mp3", "event-mp3"],
-  ["events/weiyang-chair-real.mp3", "event-mp3"],
-  ["events/weiyang-glass-clink-real.mp3", "event-mp3"],
-  ["events/weiyang-rain-glass-real.mp3", "event-mp3"],
-  ["events/boming-rooftop-wind-real.mp3", "event-mp3"],
-  ["events/boming-distant-tram-real.mp3", "event-mp3"],
-  ["events/boming-lighter-real.mp3", "event-mp3"],
-  ["events/boming-airplane-real.mp3", "event-mp3"],
-  ["events/fangxian-cat-real.mp3", "event-mp3"],
-  ["events/fangxian-auto-door-real.mp3", "event-mp3"],
-  ["events/fangxian-doorbell-real.mp3", "event-mp3"],
-  ["events/fangxian-passing-car-real.mp3", "event-mp3"],
-  ["events/fangxian-empty-can-real.mp3", "event-mp3"],
-  ["events/fangxian-plastic-rustle-real.mp3", "event-mp3"],
-  ["events/fangxian-register-beep-real.mp3", "event-mp3"]
+  ["events/weiyang-page.mp3", "event-mp3"],
+  ["events/weiyang-radiator.mp3", "event-mp3"],
+  ["events/boming-tram.mp3", "event-mp3"],
+  ["events/boming-lighter.mp3", "event-mp3"],
+  ["events/fangxian-cat.mp3", "event-mp3"],
+  ["events/fangxian-doorbell.mp3", "event-mp3"],
+  ["events/fangxian-wet-car.mp3", "event-mp3"],
+  ["events/fangxian-can-open.mp3", "event-mp3"]
 ];
 
 const results = [];
@@ -34,11 +26,12 @@ for (const [file, type] of files) {
     throw new Error(`${file} is unexpectedly small: ${info.size} bytes`);
   }
   const buffer = await readFile(path);
-  if (type === "event-mp3") {
+  if (type === "event-mp3" || type === "ambient-mp3") {
     const id3 = buffer.subarray(0, 3).toString("ascii");
     const frameSync = buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0;
     if (id3 !== "ID3" && !frameSync) throw new Error(`${file} is not a valid MP3 file`);
-    if (info.size > 1_400_000) throw new Error(`${file} mp3 event is too large: ${info.size} bytes`);
+    if (type === "event-mp3" && info.size > 1_400_000) throw new Error(`${file} mp3 event is too large: ${info.size} bytes`);
+    if (type === "ambient-mp3" && info.size > 18_500_000) throw new Error(`${file} mp3 ambient is too large: ${info.size} bytes`);
     results.push({ file, type, bytes: info.size, peak: null, rms: null, loopGap: null });
     continue;
   }

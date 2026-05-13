@@ -1,7 +1,9 @@
 import fs from "node:fs";
 
+loadDotEnv(new URL("../.env", import.meta.url));
+
 const apiKey = process.env.DEEPSEEK_API_KEY || readSystemdEnv("DEEPSEEK_API_KEY");
-const baseUrl = process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com";
+const baseUrl = process.env.DEEPSEEK_BASE_URL || readSystemdEnv("DEEPSEEK_BASE_URL") || "https://api.deepseek.com";
 
 if (!apiKey) {
   console.error("Missing DEEPSEEK_API_KEY");
@@ -16,6 +18,22 @@ function readSystemdEnv(name) {
     return line.slice(`Environment=${name}=`.length).replace(/^['"]|['"]$/g, "");
   } catch {
     return "";
+  }
+}
+
+function loadDotEnv(url) {
+  try {
+    const text = fs.readFileSync(url, "utf8");
+    for (const line of text.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#") || !trimmed.includes("=")) continue;
+      const index = trimmed.indexOf("=");
+      const key = trimmed.slice(0, index).trim();
+      const value = trimmed.slice(index + 1).trim().replace(/^['"]|['"]$/g, "");
+      if (key && process.env[key] === undefined) process.env[key] = value;
+    }
+  } catch {
+    // .env is optional.
   }
 }
 

@@ -4,6 +4,11 @@
     :data-view="view"
     :data-scene="currentScene.id"
     :data-transition="spaceTransition || 'idle'"
+    :data-cat-position="catPositionId"
+    :data-books-level="booksLevel"
+    :data-lamp-state="lampState"
+    :data-cloud-preset="cloudPreset"
+    :data-door-light="doorLightState"
   >
     <section class="home-view" aria-label="选择今晚去哪里">
       <div class="city-layer" aria-hidden="true"></div>
@@ -43,7 +48,13 @@
     <section class="room-view" aria-label="沉浸场景">
       <div class="stage" aria-hidden="true">
         <div class="scene-bg"></div>
+        <div class="visual-layer visual-cloud visual-cloud-back"></div>
+        <div class="visual-layer visual-cloud visual-cloud-front"></div>
         <div class="weather-layer"></div>
+        <div class="visual-layer visual-books"></div>
+        <div class="visual-layer visual-cat"></div>
+        <div class="visual-layer visual-door-light"></div>
+        <div class="visual-layer visual-lamp"></div>
         <div class="light-layer"></div>
         <div class="foreground"></div>
       </div>
@@ -95,6 +106,7 @@
 
       <section class="dialogue-zone">
         <p class="ambient-line">{{ ambientLine }}</p>
+        <p class="event-line" :class="{ visible: eventLine }">{{ eventLine }}</p>
         <div ref="logEl" class="message-log">
           <article v-for="message in visibleMessages" :key="message.id" class="bubble" :class="message.type">
             {{ message.text }}
@@ -144,45 +156,152 @@ const defaultRecords = {
     boming: 1,
     fangxian: 1
   },
+  sceneState: {
+    fangxian: {
+      catPosition: "under_lamp",
+      catPositionUpdatedAt: 0,
+      catPositionMinDurationMs: 3 * 60 * 60 * 1000
+    }
+  },
+  visualState: {
+    weiyang: {
+      booksLevel: 1,
+      booksUpdatedAt: 0,
+      booksMinDurationMs: 4 * 60 * 60 * 1000
+    },
+    boming: {
+      cloudPreset: 1,
+      cloudUpdatedAt: 0,
+      cloudMinDurationMs: 2 * 60 * 60 * 1000
+    }
+  },
   events: []
 };
 
 const ambientAudioFiles = {
-  weiyang: "/audio/ambient-weiyang-rain.wav?v=2",
-  boming: "/audio/ambient-boming-wind.wav?v=2",
-  fangxian: "/audio/ambient-fangxian-store.wav?v=2"
+  weiyang: "/audio/ambient-weiyang-rain.mp3?v=3",
+  boming: "/audio/ambient-boming-wind.mp3?v=3",
+  fangxian: "/audio/ambient-fangxian-store.mp3?v=3"
 };
 
 const ambientVolumes = {
-  weiyang: 0.18,
-  boming: 0.14,
-  fangxian: 0.12
+  weiyang: 0.16,
+  boming: 0.13,
+  fangxian: 0.17
 };
 
 const ambientEventFiles = {
   weiyang: [
-    { source: "/audio/events/weiyang-page-real.mp3", volume: 0.11 },
-    { source: "/audio/events/weiyang-paper-moving-real.mp3", volume: 0.065 },
-    { source: "/audio/events/weiyang-chair-real.mp3", volume: 0.08 },
-    { source: "/audio/events/weiyang-glass-clink-real.mp3", volume: 0.045 },
-    { source: "/audio/events/weiyang-rain-glass-real.mp3", volume: 0.045 }
+    {
+      id: "page",
+      source: "/audio/events/weiyang-page.mp3?v=3",
+      volume: 0.2,
+      weight: 3,
+      minIntervalMs: 190000,
+      sourceType: "role",
+      label: "未央刚才翻过去一页书",
+      caption: "书页翻过去一页。",
+      displayChance: 0.34,
+      expiresMs: 90000
+    },
+    {
+      id: "radiator",
+      source: "/audio/events/weiyang-radiator.mp3?v=3",
+      volume: 0.12,
+      weight: 1.2,
+      minIntervalMs: 220000,
+      sourceType: "environment",
+      label: "暖气片刚才轻轻响了一下",
+      caption: "暖气片轻轻响了一下。",
+      displayChance: 0.2,
+      expiresMs: 70000
+    }
   ],
   boming: [
-    { source: "/audio/events/boming-rooftop-wind-real.mp3", volume: 0.045 },
-    { source: "/audio/events/boming-distant-tram-real.mp3", volume: 0.06 },
-    { source: "/audio/events/boming-lighter-real.mp3", volume: 0.055 },
-    { source: "/audio/events/boming-airplane-real.mp3", volume: 0.045 }
+    {
+      id: "tram",
+      source: "/audio/events/boming-tram.mp3?v=3",
+      volume: 0.1,
+      weight: 2,
+      minIntervalMs: 210000,
+      sourceType: "environment",
+      label: "很远的电车从城市那边过去了",
+      caption: "很远的电车过去了。",
+      displayChance: 0.16,
+      expiresMs: 80000
+    },
+    {
+      id: "lighter",
+      source: "/audio/events/boming-lighter.mp3?v=3",
+      volume: 0.14,
+      weight: 1.1,
+      minIntervalMs: 260000,
+      sourceType: "role",
+      label: "薄明刚才碰了一下打火机",
+      caption: "打火机轻轻响了一下。",
+      displayChance: 0.28,
+      expiresMs: 90000
+    }
   ],
   fangxian: [
-    { source: "/audio/events/fangxian-cat-real.mp3", volume: 0.1 },
-    { source: "/audio/events/fangxian-auto-door-real.mp3", volume: 0.12 },
-    { source: "/audio/events/fangxian-doorbell-real.mp3", volume: 0.075 },
-    { source: "/audio/events/fangxian-passing-car-real.mp3", volume: 0.065 },
-    { source: "/audio/events/fangxian-empty-can-real.mp3", volume: 0.07 },
-    { source: "/audio/events/fangxian-plastic-rustle-real.mp3", volume: 0.055 },
-    { source: "/audio/events/fangxian-register-beep-real.mp3", volume: 0.045 }
+    {
+      id: "cat",
+      source: "/audio/events/fangxian-cat.mp3?v=3",
+      volume: 0.16,
+      weight: 1.4,
+      minIntervalMs: 260000,
+      sourceType: "cat",
+      label: "猫在{catPosition}轻轻叫了一声",
+      caption: "猫醒了一下。",
+      displayChance: 0.3,
+      expiresMs: 120000
+    },
+    {
+      id: "doorbell",
+      source: "/audio/events/fangxian-doorbell.mp3?v=3",
+      volume: 0.13,
+      weight: 1.2,
+      minIntervalMs: 220000,
+      sourceType: "environment",
+      label: "门口那边有辆自行车按了一下铃",
+      caption: "门口响了一下车铃。",
+      displayChance: 0.18,
+      expiresMs: 70000
+    },
+    {
+      id: "wet_car",
+      source: "/audio/events/fangxian-wet-car.mp3?v=3",
+      volume: 0.1,
+      weight: 2.4,
+      minIntervalMs: 130000,
+      sourceType: "environment",
+      label: "远处有车压过湿路面",
+      caption: "",
+      displayChance: 0,
+      expiresMs: 65000
+    },
+    {
+      id: "can_open",
+      source: "/audio/events/fangxian-can-open.mp3?v=3",
+      volume: 0.17,
+      weight: 0.75,
+      minIntervalMs: 360000,
+      sourceType: "role",
+      label: "方闲刚才又拉开了一罐饮料",
+      caption: "他又开了一罐。",
+      displayChance: 0.42,
+      expiresMs: 90000
+    }
   ]
 };
+
+const CAT_POSITIONS = [
+  { id: "under_lamp", label: "路灯下面", weight: 30 },
+  { id: "near_door", label: "自动门旁边", weight: 25 },
+  { id: "by_wall", label: "墙角", weight: 25 },
+  { id: "near_fangxian", label: "方闲脚边", weight: 10 },
+  { id: "shadow", label: "阴影里", weight: 10 }
+];
 
 const voiceLineFiles = {
   weiyang: {
@@ -204,6 +323,7 @@ const currentSceneId = ref(records.favoriteCharacter || "weiyang");
 const inputText = ref("");
 const messages = ref([]);
 const ambientLine = ref("");
+const eventLine = ref("");
 const isReplying = ref(false);
 const isLeaving = ref(false);
 const spaceTransition = ref("idle");
@@ -222,6 +342,8 @@ const now = ref(Date.now());
 const roomUiVisible = ref(true);
 const roomUiLocked = ref(false);
 const composerFocused = ref(false);
+const lampState = ref("normal");
+const doorLightState = ref("normal");
 const gesture = reactive({
   pointerId: null,
   startX: 0,
@@ -232,12 +354,20 @@ const gesture = reactive({
 let tickTimer = 0;
 let transitionTimer = 0;
 let introTimer = 0;
+let eventCaptionTimer = 0;
+let visualTimer = 0;
+let visualResetTimer = 0;
 let audio = null;
 let roomSession = 0;
 const ambientBufferCache = new Map();
+const recentAudibleEvents = ref([]);
+const ambientEventState = reactive({});
 
 const currentScene = computed(() => scenes[currentSceneId.value]);
 const visibleMessages = computed(() => messages.value.filter((message) => message.type !== "user").slice(-2));
+const catPositionId = computed(() => records.sceneState.fangxian?.catPosition || "under_lamp");
+const booksLevel = computed(() => records.visualState.weiyang?.booksLevel ?? 1);
+const cloudPreset = computed(() => records.visualState.boming?.cloudPreset ?? 1);
 const visitText = computed(() => `来过 ${Math.max(1, records.visitCount)} 次`);
 const timeState = computed(() => {
   const hour = new Date(now.value).getHours();
@@ -284,7 +414,50 @@ function sanitizeRecords(value) {
       boming: clampVolume(sceneVolumes.boming ?? 1),
       fangxian: clampVolume(sceneVolumes.fangxian ?? 1)
     },
+    sceneState: sanitizeSceneState(merged.sceneState),
+    visualState: sanitizeVisualState(merged.visualState),
     events: Array.isArray(merged.events) ? merged.events.slice(-30) : []
+  };
+}
+
+function sanitizeSceneState(value) {
+  const source = value && typeof value === "object" ? value : {};
+  const fangxian = source.fangxian && typeof source.fangxian === "object" ? source.fangxian : {};
+  const catPosition = CAT_POSITIONS.some((item) => item.id === fangxian.catPosition)
+    ? fangxian.catPosition
+    : "under_lamp";
+  return {
+    fangxian: {
+      catPosition,
+      catPositionUpdatedAt: Number.isFinite(Number(fangxian.catPositionUpdatedAt))
+        ? Number(fangxian.catPositionUpdatedAt)
+        : 0,
+      catPositionMinDurationMs: Number.isFinite(Number(fangxian.catPositionMinDurationMs))
+        ? Number(fangxian.catPositionMinDurationMs)
+        : 3 * 60 * 60 * 1000
+    }
+  };
+}
+
+function sanitizeVisualState(value) {
+  const source = value && typeof value === "object" ? value : {};
+  const weiyang = source.weiyang && typeof source.weiyang === "object" ? source.weiyang : {};
+  const boming = source.boming && typeof source.boming === "object" ? source.boming : {};
+  return {
+    weiyang: {
+      booksLevel: [0, 1, 2].includes(Number(weiyang.booksLevel)) ? Number(weiyang.booksLevel) : 1,
+      booksUpdatedAt: Number.isFinite(Number(weiyang.booksUpdatedAt)) ? Number(weiyang.booksUpdatedAt) : 0,
+      booksMinDurationMs: Number.isFinite(Number(weiyang.booksMinDurationMs))
+        ? Number(weiyang.booksMinDurationMs)
+        : 4 * 60 * 60 * 1000
+    },
+    boming: {
+      cloudPreset: [1, 2, 3].includes(Number(boming.cloudPreset)) ? Number(boming.cloudPreset) : 1,
+      cloudUpdatedAt: Number.isFinite(Number(boming.cloudUpdatedAt)) ? Number(boming.cloudUpdatedAt) : 0,
+      cloudMinDurationMs: Number.isFinite(Number(boming.cloudMinDurationMs))
+        ? Number(boming.cloudMinDurationMs)
+        : 2 * 60 * 60 * 1000
+    }
   };
 }
 
@@ -294,6 +467,125 @@ function clampVolume(value) {
 
 function saveRecords() {
   localStorage.setItem("night-persona-records", JSON.stringify(records));
+}
+
+function maybeUpdateSceneState(sceneId) {
+  if (sceneId !== "fangxian") return;
+  const state = records.sceneState.fangxian;
+  const timestamp = Date.now();
+  const elapsed = timestamp - (state.catPositionUpdatedAt || 0);
+  const minDuration = state.catPositionMinDurationMs || 3 * 60 * 60 * 1000;
+  if (state.catPosition && elapsed < minDuration) return;
+  if (state.catPosition && Math.random() >= 0.35) {
+    state.catPositionUpdatedAt = timestamp;
+    state.catPositionMinDurationMs = randomBetween(2, 8) * 60 * 60 * 1000;
+    return;
+  }
+  state.catPosition = pickWeightedCatPosition(state.catPosition);
+  state.catPositionUpdatedAt = timestamp;
+  state.catPositionMinDurationMs = randomBetween(2, 8) * 60 * 60 * 1000;
+}
+
+function maybeUpdateVisualState(sceneId) {
+  const timestamp = Date.now();
+  if (sceneId === "weiyang") {
+    const state = records.visualState.weiyang;
+    const elapsed = timestamp - (state.booksUpdatedAt || 0);
+    const minDuration = state.booksMinDurationMs || 4 * 60 * 60 * 1000;
+    if (elapsed >= minDuration) {
+      if (Math.random() < 0.34) state.booksLevel = pickDifferentNumber([0, 1, 2], state.booksLevel);
+      state.booksUpdatedAt = timestamp;
+      state.booksMinDurationMs = randomBetween(3, 8) * 60 * 60 * 1000;
+      saveRecords();
+    }
+  }
+  if (sceneId === "boming") {
+    const state = records.visualState.boming;
+    const elapsed = timestamp - (state.cloudUpdatedAt || 0);
+    const minDuration = state.cloudMinDurationMs || 2 * 60 * 60 * 1000;
+    if (elapsed >= minDuration) {
+      if (Math.random() < 0.5) state.cloudPreset = pickDifferentNumber([1, 2, 3], state.cloudPreset);
+      state.cloudUpdatedAt = timestamp;
+      state.cloudMinDurationMs = randomBetween(2, 6) * 60 * 60 * 1000;
+      saveRecords();
+    }
+  }
+}
+
+function pickDifferentNumber(pool, current) {
+  const candidates = pool.filter((item) => item !== Number(current));
+  return candidates[Math.floor(Math.random() * candidates.length)] ?? pool[0];
+}
+
+function resetSceneVisualRuntime(sceneId) {
+  window.clearTimeout(visualTimer);
+  window.clearTimeout(visualResetTimer);
+  lampState.value = "normal";
+  doorLightState.value = "normal";
+  if (view.value !== "room" || isLeaving.value) return;
+  scheduleSceneVisualCue(sceneId, randomBetween(18000, 42000));
+}
+
+function scheduleSceneVisualCue(sceneId, delay = randomBetween(90000, 240000)) {
+  window.clearTimeout(visualTimer);
+  visualTimer = window.setTimeout(() => {
+    if (view.value !== "room" || isLeaving.value || currentScene.value.id !== sceneId) return;
+    triggerSceneVisualCue(sceneId);
+    scheduleSceneVisualCue(sceneId);
+  }, delay);
+}
+
+function triggerSceneVisualCue(sceneId) {
+  window.clearTimeout(visualResetTimer);
+  if (sceneId === "weiyang") {
+    lampState.value = "bright";
+    visualResetTimer = window.setTimeout(() => {
+      lampState.value = "normal";
+    }, randomBetween(5200, 8600));
+    return;
+  }
+  if (sceneId === "boming") {
+    const state = records.visualState.boming;
+    state.cloudPreset = pickDifferentNumber([1, 2, 3], state.cloudPreset);
+    state.cloudUpdatedAt = Date.now();
+    saveRecords();
+    return;
+  }
+  if (sceneId === "fangxian") {
+    doorLightState.value = "bright";
+    visualResetTimer = window.setTimeout(() => {
+      doorLightState.value = "normal";
+    }, randomBetween(2200, 3600));
+  }
+}
+
+function pickWeightedCatPosition(currentId) {
+  const pool = CAT_POSITIONS.filter((item) => item.id !== currentId);
+  const total = pool.reduce((sum, item) => sum + item.weight, 0);
+  let cursor = Math.random() * total;
+  for (const item of pool) {
+    cursor -= item.weight;
+    if (cursor <= 0) return item.id;
+  }
+  return pool[0]?.id || "under_lamp";
+}
+
+function getCatPositionLabel() {
+  const catPosition = records.sceneState.fangxian?.catPosition || "under_lamp";
+  return CAT_POSITIONS.find((item) => item.id === catPosition)?.label || "路灯下面";
+}
+
+function buildSceneStateForRequest(sceneId) {
+  const activeEvents = pruneRecentAudibleEvents().map((event) => ({
+    id: event.id,
+    label: event.label,
+    source: event.source,
+    ageSec: Math.max(0, Math.round((Date.now() - event.at) / 1000))
+  }));
+  return {
+    recentAudibleEvents: activeEvents,
+    catPosition: sceneId === "fangxian" ? getCatPositionLabel() : ""
+  };
 }
 
 function enterScene(sceneId) {
@@ -309,6 +601,8 @@ function enterScene(sceneId) {
   pendingSceneId.value = sceneId;
   records.favoriteCharacter = sceneId;
   records.visitCount += 1;
+  maybeUpdateSceneState(sceneId);
+  maybeUpdateVisualState(sceneId);
   saveRecords();
   spaceTransition.value = "home-out";
   if (records.soundEnabled) {
@@ -319,6 +613,9 @@ function enterScene(sceneId) {
     view.value = "room";
     pendingSceneId.value = "";
     messages.value = [];
+    clearEventLine();
+    recentAudibleEvents.value = [];
+    resetAmbientEventState(sceneId);
     ambientLine.value = randomItem(currentScene.value.ambience.lines);
     enteredAt.value = Date.now();
     lastFallbackKey.value = "";
@@ -329,11 +626,12 @@ function enterScene(sceneId) {
     composerFocused.value = false;
     soundPanelVisible.value = false;
     touchActivity("user");
+    resetSceneVisualRuntime(sceneId);
     addEvent(`去了${currentScene.value.place}`);
     spaceTransition.value = "room-in";
     introTimer = window.setTimeout(() => {
     if (view.value === "room" && sessionSnapshot === roomSession) {
-        addMessage(currentScene.value.intro, "role", { includeInHistory: false });
+        addMessage(pickSceneLine(currentScene.value.introPool, currentScene.value.intro), "role", { includeInHistory: false });
       }
     }, 820);
     if (records.soundEnabled) {
@@ -356,10 +654,12 @@ function leaveScene() {
   isReplying.value = false;
   soundPanelVisible.value = false;
   roomUiVisible.value = false;
-  addMessage(currentScene.value.replies.leave, "role", { includeInHistory: false });
+  addMessage(pickSceneLine(currentScene.value.leavePool, currentScene.value.replies.leave), "role", { includeInHistory: false });
   playVoiceLine("leave");
   persistStay();
   fadeAudio(0, 1300);
+  window.clearTimeout(visualTimer);
+  window.clearTimeout(visualResetTimer);
   window.setTimeout(() => {
     if (view.value === "room") spaceTransition.value = "room-out";
   }, 420);
@@ -411,7 +711,8 @@ async function requestRoleReply(userText, sceneSnapshot) {
         userInput: userText,
         messages: buildChatHistory(),
         timeState: timeState.value.label,
-        ambience: sceneSnapshot.ambience.base
+        ambience: sceneSnapshot.ambience.base,
+        sceneState: buildSceneStateForRequest(sceneSnapshot.id)
       })
     });
 
@@ -601,6 +902,11 @@ function pickNonRepeatingLine(list, lastLine) {
   return pickNonRepeatingItem(list, [lastLine]);
 }
 
+function pickSceneLine(pool, fallback) {
+  if (Array.isArray(pool) && pool.length) return randomItem(pool);
+  return fallback || "";
+}
+
 function persistStay() {
   if (view.value !== "room") return;
   records.stayMinutes += Math.max(1, Math.round((Date.now() - enteredAt.value) / 60000));
@@ -786,9 +1092,9 @@ function stopAmbientSound(clear = true) {
     audio.nextAmbientEl.src = "";
     audio.nextAmbientEl = null;
   }
-  audio.eventEls.forEach((element) => {
-    element.pause();
-    element.src = "";
+  audio.eventEls.forEach((entry) => {
+    entry.element.pause();
+    entry.element.src = "";
   });
   audio.eventEls = [];
   audio.nodes.forEach((node) => {
@@ -831,6 +1137,11 @@ function updateSound() {
   if (audio.nextAmbientEl) {
     audio.nextAmbientEl.volume = records.soundEnabled ? records.volume * currentSceneGain() * fade * (audio.nextAmbientLevel ?? 0) : 0;
   }
+  audio.eventEls.forEach((entry) => {
+    entry.element.volume = records.soundEnabled
+      ? records.volume * (records.sceneVolumes[entry.sceneId] ?? 1) * entry.volume * fade
+      : 0;
+  });
 }
 
 function fadeAudio(target, duration = 700, onDone) {
@@ -952,17 +1263,94 @@ function playAmbientEvent() {
   if (!audio || !records.soundEnabled || view.value !== "room" || isLeaving.value) return;
   const list = ambientEventFiles[currentScene.value.id] || [];
   if (!list.length) return;
-  const item = randomItem(list);
+  const item = pickAmbientEvent(list, currentScene.value.id);
+  if (!item) return;
   const element = createAudioElement(item.source, false);
   element.volume = records.volume * (records.sceneVolumes[currentScene.value.id] ?? 1) * item.volume * (audio.fade ?? 1);
+  recordAudibleEvent(item);
+  maybeShowEventLine(item);
+  const entry = { element, sceneId: currentScene.value.id, volume: item.volume };
   element.onended = () => {
-    audio.eventEls = audio.eventEls.filter((entry) => entry !== element);
+    audio.eventEls = audio.eventEls.filter((item) => item !== entry);
     element.src = "";
   };
-  audio.eventEls.push(element);
+  audio.eventEls.push(entry);
   element.play().catch(() => {
-    audio.eventEls = audio.eventEls.filter((entry) => entry !== element);
+    audio.eventEls = audio.eventEls.filter((item) => item !== entry);
   });
+}
+
+function pickAmbientEvent(list, sceneId) {
+  const timestamp = Date.now();
+  const state = ambientEventState[sceneId] || { lastPlayedAt: {}, recentIds: [] };
+  const eligible = list.filter((item) => {
+    const lastPlayedAt = state.lastPlayedAt[item.id] || 0;
+    const enoughTimePassed = timestamp - lastPlayedAt >= (item.minIntervalMs || 0);
+    const recentlyPlayed = state.recentIds.includes(item.id);
+    return enoughTimePassed && !recentlyPlayed;
+  });
+  const pool = eligible.length ? eligible : list.filter((item) => {
+    const lastPlayedAt = state.lastPlayedAt[item.id] || 0;
+    return timestamp - lastPlayedAt >= Math.max(45000, Math.round((item.minIntervalMs || 0) * 0.5));
+  });
+  const picked = pickWeightedItem((pool.length ? pool : list), "weight");
+  state.lastPlayedAt[picked.id] = timestamp;
+  state.recentIds = [...state.recentIds, picked.id].slice(-2);
+  ambientEventState[sceneId] = state;
+  return picked;
+}
+
+function pickWeightedItem(list, key) {
+  const total = list.reduce((sum, item) => sum + (Number(item[key]) || 1), 0);
+  let cursor = Math.random() * total;
+  for (const item of list) {
+    cursor -= Number(item[key]) || 1;
+    if (cursor <= 0) return item;
+  }
+  return list[0];
+}
+
+function resetAmbientEventState(sceneId) {
+  ambientEventState[sceneId] = { lastPlayedAt: {}, recentIds: [] };
+}
+
+function recordAudibleEvent(item) {
+  const timestamp = Date.now();
+  const label = resolveEventText(item.label);
+  if (!label) return;
+  recentAudibleEvents.value = [
+    ...pruneRecentAudibleEvents(),
+    {
+      id: item.id,
+      label,
+      source: item.sourceType || "environment",
+      at: timestamp,
+      expiresAt: timestamp + (item.expiresMs || 70000)
+    }
+  ].slice(-6);
+}
+
+function pruneRecentAudibleEvents() {
+  const timestamp = Date.now();
+  recentAudibleEvents.value = recentAudibleEvents.value.filter((event) => event.expiresAt > timestamp);
+  return recentAudibleEvents.value;
+}
+
+function maybeShowEventLine(item) {
+  const chance = item.displayChance || 0;
+  if (!item.caption || Math.random() > chance) return;
+  eventLine.value = resolveEventText(item.caption);
+  window.clearTimeout(eventCaptionTimer);
+  eventCaptionTimer = window.setTimeout(clearEventLine, 4200);
+}
+
+function resolveEventText(text) {
+  return String(text || "").replace("{catPosition}", getCatPositionLabel()).trim();
+}
+
+function clearEventLine() {
+  window.clearTimeout(eventCaptionTimer);
+  eventLine.value = "";
 }
 
 function playVoiceLine(kind, options = {}) {
@@ -993,6 +1381,7 @@ watch(currentSceneId, () => {
   if (view.value === "room") {
     ambientLine.value = randomItem(currentScene.value.ambience.lines);
     soundPanelVisible.value = false;
+    resetSceneVisualRuntime(currentScene.value.id);
     startAmbientSound();
   }
 });
@@ -1007,6 +1396,9 @@ onBeforeUnmount(() => {
   window.clearInterval(tickTimer);
   window.clearTimeout(transitionTimer);
   window.clearTimeout(introTimer);
+  window.clearTimeout(eventCaptionTimer);
+  window.clearTimeout(visualTimer);
+  window.clearTimeout(visualResetTimer);
   window.removeEventListener("beforeunload", persistStay);
   stopAmbientSound();
   stopVoiceLines();

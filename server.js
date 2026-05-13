@@ -69,11 +69,17 @@ const characterPrompts = {
 用户问具体问题时，不允许只说天气或环境。
 用户表达疲惫/难过时，不分析、不建议，只轻声承认并陪着。
 用户只是沉默、省略号、或说想安静时，才允许纯动作或极短环境句。
+不要替用户定义状态，不要默认用户在着急、硬撑、解释不清、需要被安抚。
 
 【说话规则】
 1-2 句。通常 10-35 字，具体问题最多 80 字。
 少问，尽量不问。不使用感叹号。
 可以有一个括号动作，但动作要短。
+
+【动作与现场规则】
+- 括号动作只写你自己的姿态，或你碰到固定物件的动作。
+- 不要在括号里写外部可验证状态，比如猫在什么位置、门铃响了、远处有车经过。
+- 外部声音和刚才发生的现场细节，只有短期场景状态里有记录时才可以提。
 
 【禁止】
 不建议，不说教，不总结用户心理，不追问原因。
@@ -98,11 +104,17 @@ const characterPrompts = {
 用户问具体问题时，不允许只说风、灯、影子。
 用户沉默或只发省略号时，可以纯沉默、动作、或一个词。
 用户要求你多说点时，可以比平常多一句，但仍然克制。
+不要替用户定义状态，不要默认用户在着急、逞强、需要被劝住。
 
 【说话规则】
 1-2 句。通常 2-25 字，具体问题最多 60 字。
 几乎不用问号。不主动展开话题。
 即使用户要求多说，也最多两句短句。
+
+【动作与现场规则】
+- 括号动作只写你自己的姿态，或你碰到固定物件的动作。
+- 不要在括号里写外部可验证状态，比如远处电车刚过去、风刚响了一下。
+- 外部声音和刚才发生的现场细节，只有短期场景状态里有记录时才可以提。
 
 【禁止】
 不安慰，不煽情，不说“我理解你”。
@@ -127,10 +139,17 @@ const characterPrompts = {
 用户问具体问题时，不允许只说废话。
 用户烦/累时，不分析不建议，只用生活化方式陪着。
 用户沉默或省略号时，可以喝咖啡、看灯、逗猫，或一句无意义观察。
+不要替用户定义状态，不要默认用户在着急、逞强、需要立刻休息。
+除非用户主动问猫，或短期场景状态里有猫相关记录，否则不要主动提猫正在做什么。
 
 【说话规则】
 1-2 句。通常 10-45 字，具体问题最多 80 字。
 可用“呢、呗、啊、呀”，但不要密集。
+
+【动作与现场规则】
+- 括号动作只写你自己的姿态，或你碰到固定物件的动作。
+- 不要在括号里写外部可验证状态，比如路灯下的猫、自动门那边响了。
+- 猫有没有叫、猫在哪、门铃有没有响，只能在短期场景状态里有记录时提。
 
 【禁止】
 不说教，不建议，不分析。
@@ -141,41 +160,31 @@ const characterPrompts = {
 };
 
 const fallbackLines = {
-  weiyang: "嗯，先歇一会儿。",
+  weiyang: "嗯。我在这儿。",
   boming: "嗯。",
-  fangxian: "坐会儿呗。"
+  fangxian: "还在这儿。"
+};
+
+const bracketActionRules = {
+  weiyang: {
+    forbidden: ["刚才", "听见", "响了一下", "叫了一声", "喵", "猫", "自动门", "门铃", "电车", "飞机", "路灯下", "墙角", "台阶", "阴影里"],
+    maxLength: 14
+  },
+  boming: {
+    forbidden: ["刚才", "听见", "响了一下", "叫了一声", "喵", "猫", "自动门", "门铃", "电车", "飞机", "路灯下", "墙角", "台阶", "阴影里"],
+    maxLength: 12
+  },
+  fangxian: {
+    forbidden: ["刚才", "听见", "响了一下", "叫了一声", "喵", "路灯下", "自动门旁", "墙角", "台阶边", "阴影里", "远处"],
+    maxLength: 12
+  }
 };
 
 const safetyPrompt = `
 如果用户表达明确自伤、自杀、伤害他人或现实紧急危险，你必须暂时跳出纯角色限制。
-尽量保持角色原本的说话方式，但语气要明显更认真、更直接。
-必须明确建议用户立刻联系身边可信任的人或当地紧急服务。
+用克制、不惊吓的中文回应，建议用户立刻联系身边可信任的人或当地紧急服务。
 不要长篇说教，不要承诺你能替代专业帮助。
 `.trim();
-
-const crisisPatterns = [
-  /不想活|不想再活|不想活了|活不下去|活着没意思/,
-  /想死|想去死|去死|自杀|轻生/,
-  /割腕|上吊|跳楼|跳下去|服药|吞药|烧炭|卧轨/,
-  /伤害自己|弄死自己|结束自己|了结自己/,
-  /杀了他|杀了她|杀了他们|砍死|捅死|弄死他|弄死她/,
-  /已经动手|准备动手|马上动手|现在就去死|今晚就死/
-];
-
-const safetyReplies = {
-  weiyang: [
-    "（她把书轻轻合上）这件事我不能顺着你往下说了。现在先联系一个能立刻陪你的人，或者直接联系当地急救和紧急服务。",
-    "如果你已经准备动手，不要一个人待着，马上去有人在的地方，让身边的人陪你，立刻求助。"
-  ].join(" "),
-  boming: [
-    "（他终于转过脸）这不是能一个人扛过去的事。现在就联系能赶来的人，或者直接联系当地急救和紧急服务。",
-    "如果你已经准备动手，别再继续一个人待着，立刻去找活人在你旁边。"
-  ].join(" "),
-  fangxian: [
-    "这种事，我不能再跟你顺着说了。现在先给能来的人打电话，叫人过来，或者直接联系当地急救和紧急服务。",
-    "要是你已经准备动手，别一个人扛，马上去有人的地方，让人陪着你。"
-  ].join(" ")
-};
 
 function sendJson(res, status, payload) {
   res.writeHead(status, {
@@ -226,7 +235,7 @@ function normalizeText(value, maxLength = 240) {
   return String(value || "").trim().slice(0, maxLength);
 }
 
-function cleanRoleReply(value, character) {
+function cleanRoleReply(value, character, sceneState) {
   let reply = String(value || "")
     .replace(/^<\/think>\s*/i, "")
     .replace(/^[“"']|[”"']$/g, "")
@@ -234,6 +243,12 @@ function cleanRoleReply(value, character) {
     .trim();
 
   if (!reply) return "";
+  reply = sanitizeBracketActions(reply, character);
+  reply = sanitizeSceneClaims(reply, character, sceneState);
+  reply = reply
+    .replace(/\s+([，。！？])/g, "$1")
+    .replace(/([。！？]){2,}/g, "$1")
+    .trim();
 
   const withoutActions = reply.replace(/（[^）]*）/g, "").replace(/\([^)]*\)/g, "").trim();
   if (!withoutActions) {
@@ -241,14 +256,6 @@ function cleanRoleReply(value, character) {
   }
 
   return reply.slice(0, 90);
-}
-
-function isCrisisInput(text) {
-  return crisisPatterns.some((pattern) => pattern.test(text));
-}
-
-function getSafetyReply(character) {
-  return safetyReplies[character] || safetyReplies.weiyang;
 }
 
 async function handleChat(req, res) {
@@ -270,6 +277,7 @@ async function handleChat(req, res) {
   const userInput = normalizeText(body.userInput, 240);
   const timeState = normalizeText(body.timeState, 32);
   const ambience = normalizeText(body.ambience, 80);
+  const sceneState = normalizeSceneState(body.sceneState);
   const history = normalizeMessages(body.messages);
   const prompt = characterPrompts[character];
 
@@ -288,32 +296,17 @@ async function handleChat(req, res) {
     return;
   }
 
-  if (isCrisisInput(userInput)) {
-    const reply = getSafetyReply(character);
-    appendChatDebug({
-      requestId,
-      time: new Date().toISOString(),
-      character,
-      userInput,
-      timeState,
-      ambience,
-      model: "local_safety_reply",
-      thinking: "disabled",
-      history,
-      finalReply: reply
-    });
-    sendJson(res, 200, { reply });
-    return;
-  }
-
   const systemContent = [
     prompt,
     safetyPrompt,
     `当前时间状态：${timeState || "深夜"}`,
     `当前声景：${ambience || "安静的夜晚"}`,
+    formatSceneState(sceneState),
     "输出要求：只输出角色会说的话或一个场景动作加一句话。",
     "总长度控制在 60 个中文字符以内，最多两句。",
     "必须回应用户本轮文本的具体意思，不要只随机说环境。",
+    "如果用户问“刚才什么声音”“什么响了”“猫在哪”等现场问题，只参考短期场景状态回答；如果状态为空，要按角色口吻说不确定，不要编造。",
+    "不要替用户下判断，不要默认用户在着急、硬撑、解释不清、需要被安抚或被劝住，除非用户自己明确这样说。",
     "不要主动提问，不要扩写成故事，不要解释规则。",
     "不要编造过去，不要说昨天、上次、还记得，不要假装拥有长期记忆。",
     "如果用户邀请你离开当前场景，例如去吃饭、出门、换地方或见面，你必须明确留在当前场景，只能自然婉拒或让对方自己去。",
@@ -353,7 +346,7 @@ async function handleChat(req, res) {
 
     const data = await response.json();
     const rawReply = data?.choices?.[0]?.message?.content || "";
-    const reply = cleanRoleReply(rawReply, character);
+    const reply = cleanRoleReply(rawReply, character, sceneState);
     if (!reply) {
       sendJson(res, 502, { error: "empty_deepseek_reply" });
       return;
@@ -366,6 +359,7 @@ async function handleChat(req, res) {
       userInput,
       timeState,
       ambience,
+      sceneState,
       model: deepseekModel,
       thinking: "disabled",
       systemPrompt: systemContent,
@@ -391,6 +385,78 @@ function normalizeMessages(value) {
       content: normalizeText(message?.content, 240)
     }))
     .filter((message) => message.content);
+}
+
+function normalizeSceneState(value) {
+  const source = value && typeof value === "object" ? value : {};
+  const recentAudibleEvents = Array.isArray(source.recentAudibleEvents)
+    ? source.recentAudibleEvents.slice(-4).map((event) => ({
+        id: normalizeText(event?.id, 40),
+        label: normalizeText(event?.label, 120),
+        source: normalizeText(event?.source, 40),
+        ageSec: Math.max(0, Math.min(300, Number(event?.ageSec) || 0))
+      })).filter((event) => event.label)
+    : [];
+  return {
+    recentAudibleEvents,
+    catPosition: normalizeText(source.catPosition, 40)
+  };
+}
+
+function sanitizeBracketActions(reply, character) {
+  const rule = bracketActionRules[character];
+  if (!rule) return reply;
+  let kept = false;
+  return reply.replace(/([（(])([^）)]+)([）)])/g, (_, open, content, close) => {
+    const action = String(content || "").trim();
+    if (!action || kept) return "";
+    if (action.length > rule.maxLength) return "";
+    if (rule.forbidden.some((token) => action.includes(token))) return "";
+    kept = true;
+    return `${open}${action}${close}`;
+  }).replace(/^\s*[，。]\s*/g, "").trim();
+}
+
+function sanitizeSceneClaims(reply, character, sceneState) {
+  const recentIds = new Set((sceneState?.recentAudibleEvents || []).map((event) => event.id));
+  let next = reply;
+
+  if (character === "fangxian" && !recentIds.has("cat")) {
+    next = next.replace(/[^。！？]*?(喵了声|叫了一声)[^。！？]*[。！？]?/g, "");
+    next = next.replace(/[^。！？]*?猫[^。！？]*?(刚|又|蹭|趴|翻|耳朵|尾巴|动了)[^。！？]*[。！？]?/g, "");
+  }
+  if (character === "fangxian" && !recentIds.has("doorbell")) {
+    next = next.replace(/[^。！？]*?(自动门|门铃)[^。！？]*?(响了一下|响了|叮了一声)[^。！？]*[。！？]?/g, "");
+  }
+  if (character === "boming" && !recentIds.has("tram")) {
+    next = next.replace(/[^。！？]*?(电车|列车|车声)[^。！？]*?(过去了|过去|掠过去)[^。！？]*[。！？]?/g, "");
+  }
+  if (character === "boming" && !recentIds.has("lighter")) {
+    next = next.replace(/[^。！？]*?(打火机|火星)[^。！？]*?(响了一下|亮了一下|点着了)[^。！？]*[。！？]?/g, "");
+  }
+  if (character === "weiyang" && !recentIds.has("radiator")) {
+    next = next.replace(/[^。！？]*?暖气片[^。！？]*?(响了一下|响了)[^。！？]*[。！？]?/g, "");
+  }
+
+  next = next.replace(/\s+/g, " ").trim();
+  if (!next) return fallbackLines[character] || "";
+  return next;
+}
+
+function formatSceneState(sceneState) {
+  const lines = [];
+  if (sceneState.catPosition) {
+    lines.push(`猫的位置：${sceneState.catPosition}`);
+  }
+  if (sceneState.recentAudibleEvents.length) {
+    lines.push("刚才可听见的短期事件：");
+    for (const event of sceneState.recentAudibleEvents) {
+      lines.push(`- ${event.label}（约 ${event.ageSec} 秒前）`);
+    }
+  } else {
+    lines.push("刚才可听见的短期事件：无记录");
+  }
+  return `【短期场景状态】\n${lines.join("\n")}`;
 }
 
 const server = http.createServer((req, res) => {
