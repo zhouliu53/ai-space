@@ -47,6 +47,9 @@
           <div class="scene-bg"></div>
           <div class="visual-layer visual-cloud visual-cloud-back"></div>
           <div class="visual-layer visual-cloud visual-cloud-front"></div>
+          <div class="visual-layer visual-train-window visual-train-far"></div>
+          <div class="visual-layer visual-train-window visual-train-near"></div>
+          <div class="visual-layer visual-train-sweep"></div>
           <div class="weather-layer"></div>
           <div class="visual-layer visual-door-light"></div>
           <div class="visual-layer visual-lamp"></div>
@@ -202,6 +205,7 @@ const roomUiLocked = ref(false);
 const composerFocused = ref(false);
 const lampState = ref("normal");
 const doorLightState = ref("normal");
+const trainLightState = ref("normal");
 const gesture = reactive({
   pointerId: null,
   startX: 0,
@@ -227,7 +231,8 @@ const sceneVisualAttributes = computed(() => ({
   "data-cat-position": records.sceneState.fangxian?.catPosition || sceneRuntime.sceneStateDefaults.fangxian.catPosition,
   "data-lamp-state": lampState.value,
   "data-cloud-preset": records.visualState.boming?.cloudPreset ?? sceneRuntime.visualStateDefaults.boming.cloudPreset,
-  "data-door-light": doorLightState.value
+  "data-door-light": doorLightState.value,
+  "data-train-light": trainLightState.value
 }));
 const visitText = computed(() => `来过 ${Math.max(1, records.visitCount)} 次`);
 const timeState = computed(() => {
@@ -298,6 +303,7 @@ function resetSceneVisualRuntime(sceneId) {
   window.clearTimeout(visualResetTimer);
   lampState.value = "normal";
   doorLightState.value = "normal";
+  trainLightState.value = "normal";
   if (view.value !== "room" || isLeaving.value) return;
   scheduleSceneVisualCue(sceneId, randomBetween(18000, 42000));
 }
@@ -330,7 +336,8 @@ function applyVisualEvent(event) {
   if (visual.kind === "dataAttribute") {
     const target = {
       lampState,
-      doorLightState
+      doorLightState,
+      trainLightState
     }[visual.key];
     if (!target) return;
     target.value = visual.value;

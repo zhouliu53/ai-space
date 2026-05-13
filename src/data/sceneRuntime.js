@@ -8,12 +8,14 @@ export const sceneRuntime = {
   ambientVolumes: {
     weiyang: 0.16,
     boming: 0.13,
-    fangxian: 0.17
+    fangxian: 0.17,
+    duchuan: 0.14
   },
   syntheticAmbient: {
     weiyang: { baseFrequency: 210, modFrequency: 19, oscillator: "triangle" },
     boming: { baseFrequency: 132, modFrequency: 31, oscillator: "sine" },
-    fangxian: { baseFrequency: 92, modFrequency: 47, oscillator: "sine" }
+    fangxian: { baseFrequency: 92, modFrequency: 47, oscillator: "sine" },
+    duchuan: { baseFrequency: 74, modFrequency: 18, oscillator: "sine" }
   },
   voiceLinesEnabled: false,
   voiceLines: {
@@ -144,6 +146,35 @@ export const sceneRuntime = {
         visual: { kind: "dataAttribute", key: "doorLightState", value: "bright", resetValue: "normal", durationMs: [2200, 3600] },
         caption: { text: "便利店门口的光亮了一下。", chance: 0.12 },
         aiContext: { label: "便利店门口的灯刚才亮了一下", source: "light", expiresMs: 60000 }
+      }
+    ],
+    duchuan: [
+      {
+        id: "window_glow",
+        type: "environment",
+        weight: 2.6,
+        minIntervalMs: 95000,
+        visual: { kind: "dataAttribute", key: "trainLightState", value: "glow", resetValue: "normal", durationMs: [2600, 4200] },
+        caption: { text: "窗外有一排灯慢慢滑过去。", chance: 0.2 },
+        aiContext: { label: "窗外刚有一排灯慢慢滑过去", source: "environment", expiresMs: 70000 }
+      },
+      {
+        id: "station_light",
+        type: "environment",
+        weight: 1.1,
+        minIntervalMs: 260000,
+        visual: { kind: "dataAttribute", key: "trainLightState", value: "station", resetValue: "normal", durationMs: [5200, 7800] },
+        caption: { text: "车厢忽然亮了一点，又暗回去。", chance: 0.18 },
+        aiContext: { label: "电车刚才像经过一段站台灯", source: "environment", expiresMs: 90000 }
+      },
+      {
+        id: "rail_joint",
+        type: "environment",
+        weight: 1.7,
+        minIntervalMs: 140000,
+        visual: { kind: "dataAttribute", key: "trainLightState", value: "joint", resetValue: "normal", durationMs: [900, 1400] },
+        caption: { text: "车身很轻地顿了一下。", chance: 0.16 },
+        aiContext: { label: "电车刚才很轻地顿了一下", source: "environment", expiresMs: 65000 }
       }
     ]
   }

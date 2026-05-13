@@ -292,6 +292,14 @@ h1 {
   animation-delay: -5s;
 }
 
+.scene-card[data-card="duchuan"] {
+  --card-bg: linear-gradient(135deg, rgba(111, 72, 42, 0.5), rgba(17, 20, 31, 0.86));
+  --card-image: url('./assets/scene-duchuan-train-interior.webp');
+  right: 3%;
+  bottom: 6%;
+  animation-delay: -6.4s;
+}
+
 .scene-symbol {
   width: 86px;
   height: 86px;
@@ -323,6 +331,10 @@ h1 {
 
 .scene-card[data-card="fangxian"] .scene-symbol {
   animation-delay: -5s;
+}
+
+.scene-card[data-card="duchuan"] .scene-symbol {
+  animation-delay: -6.4s;
 }
 
 .scene-card strong,
@@ -493,7 +505,7 @@ input:focus-visible {
 }
 
 .app[data-scene="boming"] .weather-layer {
-  opacity: 0.08;
+  opacity: 0.04;
   background:
     linear-gradient(100deg, transparent 0 40%, rgba(143, 181, 207, 0.08) 50%, transparent 62%),
     radial-gradient(ellipse at 28% 68%, rgba(143, 181, 207, 0.08), transparent 46%);
@@ -876,6 +888,18 @@ input:focus-visible {
   --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.14) 0%, rgba(3, 8, 15, 0.03) 42%, rgba(3, 8, 15, 0.56) 100%), url('./assets/scene-fangxian-storefront-cat-near-fangxian.webp');
 }
 
+.app[data-scene="duchuan"] {
+  --scene-bg: linear-gradient(180deg, rgba(5, 7, 13, 0.08) 0%, rgba(5, 7, 13, 0.04) 42%, rgba(5, 7, 13, 0.62) 100%), url('./assets/scene-duchuan-train-interior.webp');
+  --weather-opacity: 0;
+  --light-x: 38%;
+  --light-y: 30%;
+  --light-color: rgba(255, 190, 112, 0.28);
+}
+
+.app[data-scene="duchuan"] .scene-bg {
+  animation: train-sway 5.4s ease-in-out infinite;
+}
+
 .app[data-scene="weiyang"] .visual-lamp {
   opacity: 0.44;
   background:
@@ -990,6 +1014,72 @@ input:focus-visible {
   animation: sign-hum 14s ease-in-out infinite;
 }
 
+.app[data-scene="duchuan"] .weather-layer {
+  opacity: 0;
+}
+
+.app[data-scene="duchuan"] .visual-train-window {
+  inset: 12% 20% 49% 0;
+  opacity: 0.08;
+  background-image: url('./assets/scene-duchuan-city-strip.webp');
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+  filter: blur(2.4px) saturate(0.92);
+  mix-blend-mode: screen;
+  clip-path: polygon(0 0, 72% 0, 82% 100%, 0 86%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 70%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 70%, transparent 100%);
+}
+
+.app[data-scene="duchuan"] .visual-train-far {
+  opacity: 0.05;
+  animation: train-city-far 92s linear infinite;
+}
+
+.app[data-scene="duchuan"] .visual-train-near {
+  opacity: 0.04;
+  filter: blur(0.9px) saturate(1.12);
+  animation: train-city-near 34s linear infinite;
+}
+
+.app[data-scene="duchuan"] .visual-train-sweep {
+  opacity: 0.06;
+  background:
+    linear-gradient(102deg, transparent 0 38%, rgba(255, 205, 132, 0.1) 48%, transparent 64%),
+    radial-gradient(ellipse at 34% 22%, rgba(255, 184, 96, 0.08), transparent 34%);
+  mix-blend-mode: screen;
+  animation: train-light-sweep 18s ease-in-out infinite;
+  transition: opacity 900ms ease, filter 900ms ease;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 78%, transparent 100%);
+}
+
+.app[data-scene="duchuan"][data-train-light="glow"] .visual-train-sweep {
+  opacity: 0.22;
+}
+
+.app[data-scene="duchuan"][data-train-light="station"] .visual-train-sweep {
+  opacity: 0.34;
+  filter: brightness(1.22) saturate(1.12);
+}
+
+.app[data-scene="duchuan"][data-train-light="joint"] .scene-bg {
+  animation: train-joint 1200ms ease-out, train-sway 5.4s ease-in-out infinite;
+}
+
+.app[data-scene="duchuan"] .foreground::before {
+  content: "";
+  position: absolute;
+  inset: 16% 6% 44% 6%;
+  background:
+    linear-gradient(90deg, rgba(255, 203, 131, 0.04), rgba(255, 203, 131, 0.1), rgba(255, 203, 131, 0.03)),
+    radial-gradient(ellipse at 28% 32%, rgba(255, 174, 92, 0.16), transparent 40%);
+  opacity: 0.26;
+  filter: blur(10px);
+  mix-blend-mode: screen;
+  animation: train-window-reflect 20s ease-in-out infinite;
+}
+
 .app[data-scene="weiyang"] .dialogue-zone {
   padding-left: 6px;
 }
@@ -1035,6 +1125,24 @@ input:focus-visible {
   color: rgba(235, 247, 242, 0.86);
 }
 
+.app[data-scene="duchuan"] .dialogue-zone {
+  padding-top: min(32svh, 290px);
+}
+
+.app[data-scene="duchuan"] .ambient-line {
+  width: min(58%, 260px);
+  color: rgba(255, 219, 170, 0.34);
+}
+
+.app[data-scene="duchuan"] .event-line {
+  color: rgba(255, 226, 184, 0.48);
+}
+
+.app[data-scene="duchuan"] .bubble {
+  max-width: min(66%, 285px);
+  color: rgba(255, 238, 210, 0.86);
+}
+
 @keyframes rain {
   from { background-position: 0 -80px; }
   to { background-position: 0 80px; }
@@ -1048,6 +1156,42 @@ input:focus-visible {
 @keyframes scene-breathe {
   0%, 100% { transform: scale(1); filter: brightness(0.98) saturate(0.96); }
   50% { transform: scale(1.012); filter: brightness(1.04) saturate(1.04); }
+}
+
+@keyframes train-sway {
+  0%, 100% { transform: translate(0, 0) scale(1.005); filter: brightness(0.98) saturate(0.98); }
+  25% { transform: translate(0.5px, 1px) scale(1.006); filter: brightness(1.02) saturate(1.02); }
+  50% { transform: translate(0, 0.4px) scale(1.005); filter: brightness(1) saturate(1); }
+  75% { transform: translate(-0.5px, 1px) scale(1.006); filter: brightness(1.03) saturate(1.03); }
+}
+
+@keyframes train-joint {
+  0% { transform: translate(0, 0) scale(1.005); }
+  28% { transform: translate(0.8px, 1.8px) scale(1.006); }
+  58% { transform: translate(-0.4px, 0.4px) scale(1.005); }
+  100% { transform: translate(0, 0) scale(1.005); }
+}
+
+@keyframes train-city-far {
+  from { background-position: 0 50%; }
+  to { background-position: -900px 50%; }
+}
+
+@keyframes train-city-near {
+  from { background-position: 0 50%; }
+  to { background-position: -1280px 50%; }
+}
+
+@keyframes train-light-sweep {
+  0%, 68% { transform: translateX(-34%); opacity: 0.04; }
+  76% { opacity: 0.34; }
+  92% { transform: translateX(38%); opacity: 0.2; }
+  100% { transform: translateX(48%); opacity: 0.04; }
+}
+
+@keyframes train-window-reflect {
+  0%, 100% { transform: translateX(-1%); opacity: 0.18; }
+  45% { transform: translateX(1.4%); opacity: 0.3; }
 }
 
 @keyframes cloud-drift-back {

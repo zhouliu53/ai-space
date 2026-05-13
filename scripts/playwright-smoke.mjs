@@ -24,11 +24,22 @@ await page.goto(baseUrl, { waitUntil: "networkidle" });
 await page.screenshot({ path: resolve(outputDir, "01-home.png"), fullPage: true });
 
 const homeCards = await page.locator(".scene-card").count();
-if (homeCards !== 3) throw new Error(`Expected 3 scene cards, got ${homeCards}`);
+if (homeCards !== 4) throw new Error(`Expected 4 scene cards, got ${homeCards}`);
 
 if (!(await page.locator(".home-footer").isVisible())) {
   throw new Error("Home footer is not visible");
 }
+
+await page.locator('.scene-card[data-card="duchuan"]').click();
+await page.waitForLoadState("networkidle");
+await page.waitForTimeout(1200);
+await page.screenshot({ path: resolve(outputDir, "01a-room-duchuan.png"), fullPage: true });
+const duchuanScene = await page.locator(".app").getAttribute("data-scene");
+if (duchuanScene !== "duchuan") {
+  throw new Error(`Expected to enter duchuan scene, got ${duchuanScene}`);
+}
+await page.locator(".back-fab").click();
+await page.waitForTimeout(900);
 
 await page.locator('.scene-card[data-card="weiyang"]').click();
 await page.waitForLoadState("networkidle");
@@ -109,6 +120,7 @@ console.log(JSON.stringify({
   baseUrl,
   screenshots: [
     "test-results/ui-smoke/01-home.png",
+    "test-results/ui-smoke/01a-room-duchuan.png",
     "test-results/ui-smoke/02-room-weiyang.png",
     "test-results/ui-smoke/02a-sound-panel.png",
     "test-results/ui-smoke/02b-room-controls-hidden.png",
