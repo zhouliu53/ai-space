@@ -486,14 +486,26 @@ const server = http.createServer((req, res) => {
   }
 
   fs.stat(filePath, (statError, stat) => {
+    if ((statError || !stat.isFile()) && urlPath.startsWith("/assets/")) {
+      res.writeHead(404, {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store"
+      });
+      res.end("Not found");
+      return;
+    }
+
     if (statError || !stat.isFile()) {
       filePath = path.join(publicDir, "index.html");
     }
 
     const ext = path.extname(filePath).toLowerCase();
+    const cacheControl = ext === ".html"
+      ? "no-store, max-age=0"
+      : "no-cache, max-age=0, must-revalidate";
     const headers = {
       "Content-Type": mimeTypes[ext] || "application/octet-stream",
-      "Cache-Control": ext === ".html" ? "no-cache" : "public, max-age=86400"
+      "Cache-Control": cacheControl
     };
 
     res.writeHead(200, headers);
