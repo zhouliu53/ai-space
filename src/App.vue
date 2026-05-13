@@ -141,13 +141,15 @@ import {
   buildSceneState,
   buildSceneVolumes,
   buildVisualState,
-  getAmbientEventList,
   getAmbientVolume,
-  getCatPositionLabel,
+  getAudioEventList,
   getSceneRequestState,
   getSyntheticAmbient,
+  getVisualEventList,
   maybeUpdateSceneState as updateRuntimeSceneState,
   maybeUpdateVisualState as updateRuntimeVisualState,
+  resolveSceneEventCaption,
+  resolveSceneEventLabel,
   sceneRuntime
 } from "./data/sceneRuntime";
 
@@ -216,7 +218,7 @@ let visualResetTimer = 0;
 let audio = null;
 let roomSession = 0;
 const ambientBufferCache = new Map();
-const recentAudibleEvents = ref([]);
+const recentSceneEvents = ref([]);
 const ambientEventState = reactive({});
 
 const currentScene = computed(() => scenes[currentSceneId.value]);
@@ -309,37 +311,47 @@ function scheduleSceneVisualCue(sceneId, delay = randomBetween(90000, 240000)) {
   }, delay);
 }
 
-const visualCueHandlers = {
-  weiyang() {
-    lampState.value = "bright";
-    scheduleVisualReset(() => {
-      lampState.value = "normal";
-    }, randomBetween(5200, 8600));
-  },
-  boming() {
-    records.visualState.boming.cloudPreset = 1;
-    records.visualState.boming.cloudUpdatedAt = Date.now();
-    saveRecords();
-  },
-  fangxian() {
-    doorLightState.value = "bright";
-    scheduleVisualReset(() => {
-      doorLightState.value = "normal";
-    }, randomBetween(2200, 3600));
-  }
-};
-
 function triggerSceneVisualCue(sceneId) {
   window.clearTimeout(visualResetTimer);
-  visualCueHandlers[sceneId]?.();
+  const event = pickWeightedItem(getVisualEventList(sceneId), "weight");
+  if (!event) return;
+  applyVisualEvent(event);
+  recordSceneEvent(event);
+  maybeShowEventLine(event);
 }
 
 function scheduleVisualReset(callback, delay) {
   visualResetTimer = window.setTimeout(callback, delay);
 }
 
+function applyVisualEvent(event) {
+  const visual = event.visual;
+  if (!visual) return;
+  if (visual.kind === "dataAttribute") {
+    const target = {
+      lampState,
+      doorLightState
+    }[visual.key];
+    if (!target) return;
+    target.value = visual.value;
+    scheduleVisualReset(() => {
+      target.value = visual.resetValue || "normal";
+    }, resolveDuration(visual.durationMs, 3000));
+  }
+  if (visual.kind === "bomingCloudState") {
+    records.visualState.boming.cloudPreset = 1;
+    records.visualState.boming.cloudUpdatedAt = Date.now();
+    saveRecords();
+  }
+}
+
+function resolveDuration(value, fallback) {
+  if (Array.isArray(value)) return randomBetween(value[0], value[1]);
+  return Number.isFinite(Number(value)) ? Number(value) : fallback;
+}
+
 function buildSceneStateForRequest(sceneId) {
-  const activeEvents = pruneRecentAudibleEvents().map((event) => ({
+  const activeEvents = pruneRecentSceneEvents().map((event) => ({
     id: event.id,
     label: event.label,
     source: event.source,
@@ -347,6 +359,7 @@ function buildSceneStateForRequest(sceneId) {
   }));
   return {
     ...getSceneRequestState(sceneId, records.sceneState),
+    recentSceneEvents: activeEvents,
     recentAudibleEvents: activeEvents
   };
 }
@@ -377,7 +390,7 @@ function enterScene(sceneId) {
     pendingSceneId.value = "";
     messages.value = [];
     clearEventLine();
-    recentAudibleEvents.value = [];
+    recentSceneEvents.value = [];
     resetAmbientEventState(sceneId);
     ambientLine.value = randomItem(currentScene.value.ambience.lines);
     enteredAt.value = Date.now();
@@ -1023,15 +1036,16 @@ function scheduleAmbientEvent(delay = randomBetween(EVENT_DELAY[0], EVENT_DELAY[
 
 function playAmbientEvent() {
   if (!audio || !records.soundEnabled || view.value !== "room" || isLeaving.value) return;
-  const list = getAmbientEventList(currentScene.value.id);
+  const list = getAudioEventList(currentScene.value.id);
   if (!list.length) return;
   const item = pickAmbientEvent(list, currentScene.value.id);
   if (!item) return;
-  const element = createAudioElement(item.source, false);
-  element.volume = records.volume * (records.sceneVolumes[currentScene.value.id] ?? 1) * item.volume * (audio.fade ?? 1);
-  recordAudibleEvent(item);
+  const element = createAudioElement(item.audio.source, false);
+  const eventVolume = item.audio.volume ?? 1;
+  element.volume = records.volume * (records.sceneVolumes[currentScene.value.id] ?? 1) * eventVolume * (audio.fade ?? 1);
+  recordSceneEvent(item);
   maybeShowEventLine(item);
-  const entry = { element, sceneId: currentScene.value.id, volume: item.volume };
+  const entry = { element, sceneId: currentScene.value.id, volume: eventVolume };
   element.onended = () => {
     audio.eventEls = audio.eventEls.filter((item) => item !== entry);
     element.src = "";
@@ -1076,38 +1090,35 @@ function resetAmbientEventState(sceneId) {
   ambientEventState[sceneId] = { lastPlayedAt: {}, recentIds: [] };
 }
 
-function recordAudibleEvent(item) {
+function recordSceneEvent(item) {
   const timestamp = Date.now();
-  const label = resolveEventText(item.label);
+  const label = resolveSceneEventLabel(item, records.sceneState);
   if (!label) return;
-  recentAudibleEvents.value = [
-    ...pruneRecentAudibleEvents(),
+  recentSceneEvents.value = [
+    ...pruneRecentSceneEvents(),
     {
       id: item.id,
       label,
-      source: item.sourceType || "environment",
+      source: item.aiContext?.source || item.type || "environment",
       at: timestamp,
-      expiresAt: timestamp + (item.expiresMs || 70000)
+      expiresAt: timestamp + (item.aiContext?.expiresMs || 70000)
     }
   ].slice(-6);
 }
 
-function pruneRecentAudibleEvents() {
+function pruneRecentSceneEvents() {
   const timestamp = Date.now();
-  recentAudibleEvents.value = recentAudibleEvents.value.filter((event) => event.expiresAt > timestamp);
-  return recentAudibleEvents.value;
+  recentSceneEvents.value = recentSceneEvents.value.filter((event) => event.expiresAt > timestamp);
+  return recentSceneEvents.value;
 }
 
 function maybeShowEventLine(item) {
-  const chance = item.displayChance || 0;
-  if (!item.caption || Math.random() > chance) return;
-  eventLine.value = resolveEventText(item.caption);
+  const chance = item.caption?.chance || 0;
+  const caption = resolveSceneEventCaption(item, records.sceneState);
+  if (!caption || Math.random() > chance) return;
+  eventLine.value = caption;
   window.clearTimeout(eventCaptionTimer);
   eventCaptionTimer = window.setTimeout(clearEventLine, 4200);
-}
-
-function resolveEventText(text) {
-  return String(text || "").replace("{catPosition}", getCatPositionLabel(records.sceneState)).trim();
 }
 
 function clearEventLine() {

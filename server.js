@@ -305,7 +305,7 @@ async function handleChat(req, res) {
     "输出要求：只输出角色会说的话或一个场景动作加一句话。",
     "总长度控制在 60 个中文字符以内，最多两句。",
     "必须回应用户本轮文本的具体意思，不要只随机说环境。",
-    "如果用户问“刚才什么声音”“什么响了”“猫在哪”等现场问题，只参考短期场景状态回答；如果状态为空，要按角色口吻说不确定，不要编造。",
+    "如果用户问“刚才什么声音”“什么响了”“刚才灯怎么了”“猫在哪”等现场问题，只参考短期场景状态回答；如果状态为空，要按角色口吻说不确定，不要编造。",
     "不要替用户下判断，不要默认用户在着急、硬撑、解释不清、需要被安抚或被劝住，除非用户自己明确这样说。",
     "不要主动提问，不要扩写成故事，不要解释规则。",
     "不要编造过去，不要说昨天、上次、还记得，不要假装拥有长期记忆。",
@@ -389,8 +389,11 @@ function normalizeMessages(value) {
 
 function normalizeSceneState(value) {
   const source = value && typeof value === "object" ? value : {};
-  const recentAudibleEvents = Array.isArray(source.recentAudibleEvents)
-    ? source.recentAudibleEvents.slice(-4).map((event) => ({
+  const recentEventsSource = Array.isArray(source.recentSceneEvents)
+    ? source.recentSceneEvents
+    : source.recentAudibleEvents;
+  const recentSceneEvents = Array.isArray(recentEventsSource)
+    ? recentEventsSource.slice(-4).map((event) => ({
         id: normalizeText(event?.id, 40),
         label: normalizeText(event?.label, 120),
         source: normalizeText(event?.source, 40),
@@ -398,7 +401,7 @@ function normalizeSceneState(value) {
       })).filter((event) => event.label)
     : [];
   return {
-    recentAudibleEvents,
+    recentSceneEvents,
     catPosition: normalizeText(source.catPosition, 40)
   };
 }
@@ -418,7 +421,7 @@ function sanitizeBracketActions(reply, character) {
 }
 
 function sanitizeSceneClaims(reply, character, sceneState) {
-  const recentIds = new Set((sceneState?.recentAudibleEvents || []).map((event) => event.id));
+  const recentIds = new Set((sceneState?.recentSceneEvents || []).map((event) => event.id));
   let next = reply;
 
   if (character === "fangxian" && !recentIds.has("cat")) {
@@ -448,13 +451,13 @@ function formatSceneState(sceneState) {
   if (sceneState.catPosition) {
     lines.push(`猫的位置：${sceneState.catPosition}`);
   }
-  if (sceneState.recentAudibleEvents.length) {
-    lines.push("刚才可听见的短期事件：");
-    for (const event of sceneState.recentAudibleEvents) {
+  if (sceneState.recentSceneEvents.length) {
+    lines.push("刚才发生的短期场景事件：");
+    for (const event of sceneState.recentSceneEvents) {
       lines.push(`- ${event.label}（约 ${event.ageSec} 秒前）`);
     }
   } else {
-    lines.push("刚才可听见的短期事件：无记录");
+    lines.push("刚才发生的短期场景事件：无记录");
   }
   return `【短期场景状态】\n${lines.join("\n")}`;
 }

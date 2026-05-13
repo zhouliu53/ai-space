@@ -41,107 +41,109 @@ export const sceneRuntime = {
     { id: "near_door", label: "自动门旁边", weight: 33 },
     { id: "near_fangxian", label: "方闲脚边", weight: 33 }
   ],
-  ambientEvents: {
+  sceneEvents: {
     weiyang: [
       {
         id: "page",
-        source: "/audio/events/weiyang-page.mp3?v=3",
-        volume: 0.2,
+        type: "character_action",
         weight: 3,
         minIntervalMs: 190000,
-        sourceType: "role",
-        label: "未央刚才翻过去一页书",
-        caption: "书页翻过去一页。",
-        displayChance: 0.34,
-        expiresMs: 90000
+        audio: { source: "/audio/events/weiyang-page.mp3?v=3", volume: 0.2 },
+        caption: { text: "书页翻过去一页。", chance: 0.34 },
+        aiContext: { label: "未央刚才翻过去一页书", source: "role", expiresMs: 90000 }
       },
       {
         id: "radiator",
-        source: "/audio/events/weiyang-radiator.mp3?v=3",
-        volume: 0.12,
+        type: "environment",
         weight: 1.2,
         minIntervalMs: 220000,
-        sourceType: "environment",
-        label: "暖气片刚才轻轻响了一下",
-        caption: "暖气片轻轻响了一下。",
-        displayChance: 0.2,
-        expiresMs: 70000
+        audio: { source: "/audio/events/weiyang-radiator.mp3?v=3", volume: 0.12 },
+        caption: { text: "暖气片轻轻响了一下。", chance: 0.2 },
+        aiContext: { label: "暖气片刚才轻轻响了一下", source: "environment", expiresMs: 70000 }
+      },
+      {
+        id: "lamp_breathe",
+        type: "light",
+        weight: 1,
+        minIntervalMs: 150000,
+        visual: { kind: "dataAttribute", key: "lampState", value: "bright", resetValue: "normal", durationMs: [5200, 8600] },
+        caption: { text: "台灯的光轻轻晃了一下。", chance: 0.12 },
+        aiContext: { label: "台灯刚才亮了一点", source: "light", expiresMs: 60000 }
       }
     ],
     boming: [
       {
         id: "tram",
-        source: "/audio/events/boming-tram.mp3?v=3",
-        volume: 0.1,
+        type: "environment",
         weight: 2,
         minIntervalMs: 210000,
-        sourceType: "environment",
-        label: "很远的电车从城市那边过去了",
-        caption: "很远的电车过去了。",
-        displayChance: 0.16,
-        expiresMs: 80000
+        audio: { source: "/audio/events/boming-tram.mp3?v=3", volume: 0.1 },
+        caption: { text: "很远的电车过去了。", chance: 0.16 },
+        aiContext: { label: "很远的电车从城市那边过去了", source: "environment", expiresMs: 80000 }
       },
       {
         id: "lighter",
-        source: "/audio/events/boming-lighter.mp3?v=3",
-        volume: 0.14,
+        type: "character_action",
         weight: 1.1,
         minIntervalMs: 260000,
-        sourceType: "role",
-        label: "薄明刚才碰了一下打火机",
-        caption: "打火机轻轻响了一下。",
-        displayChance: 0.28,
-        expiresMs: 90000
+        audio: { source: "/audio/events/boming-lighter.mp3?v=3", volume: 0.14 },
+        caption: { text: "打火机轻轻响了一下。", chance: 0.28 },
+        aiContext: { label: "薄明刚才碰了一下打火机", source: "role", expiresMs: 90000 }
+      },
+      {
+        id: "cloud_shift",
+        type: "environment",
+        weight: 1,
+        minIntervalMs: 160000,
+        visual: { kind: "bomingCloudState" },
+        caption: { text: "云层慢慢挪开一点。", chance: 0.12 },
+        aiContext: { label: "云层刚才慢慢挪开一点", source: "environment", expiresMs: 70000 }
       }
     ],
     fangxian: [
       {
         id: "cat",
-        source: "/audio/events/fangxian-cat.mp3?v=3",
-        volume: 0.16,
+        type: "creature",
         weight: 1.4,
         minIntervalMs: 260000,
-        sourceType: "cat",
-        label: "猫在{catPosition}轻轻叫了一声",
-        caption: "猫醒了一下。",
-        displayChance: 0.3,
-        expiresMs: 120000
+        audio: { source: "/audio/events/fangxian-cat.mp3?v=3", volume: 0.16 },
+        caption: { text: "猫醒了一下。", chance: 0.3 },
+        aiContext: { label: "猫在{catPosition}轻轻叫了一声", source: "cat", expiresMs: 120000 }
       },
       {
         id: "doorbell",
-        source: "/audio/events/fangxian-doorbell.mp3?v=3",
-        volume: 0.13,
+        type: "environment",
         weight: 1.2,
         minIntervalMs: 220000,
-        sourceType: "environment",
-        label: "门口那边有辆自行车按了一下铃",
-        caption: "门口响了一下车铃。",
-        displayChance: 0.18,
-        expiresMs: 70000
+        audio: { source: "/audio/events/fangxian-doorbell.mp3?v=3", volume: 0.13 },
+        caption: { text: "门口响了一下车铃。", chance: 0.18 },
+        aiContext: { label: "门口那边有辆自行车按了一下铃", source: "environment", expiresMs: 70000 }
       },
       {
         id: "wet_car",
-        source: "/audio/events/fangxian-wet-car.mp3?v=3",
-        volume: 0.1,
+        type: "environment",
         weight: 2.4,
         minIntervalMs: 130000,
-        sourceType: "environment",
-        label: "远处有车压过湿路面",
-        caption: "",
-        displayChance: 0,
-        expiresMs: 65000
+        audio: { source: "/audio/events/fangxian-wet-car.mp3?v=3", volume: 0.1 },
+        aiContext: { label: "远处有车压过湿路面", source: "environment", expiresMs: 65000 }
       },
       {
         id: "can_open",
-        source: "/audio/events/fangxian-can-open.mp3?v=3",
-        volume: 0.17,
+        type: "character_action",
         weight: 0.75,
         minIntervalMs: 360000,
-        sourceType: "role",
-        label: "方闲刚才又拉开了一罐饮料",
-        caption: "他又开了一罐。",
-        displayChance: 0.42,
-        expiresMs: 90000
+        audio: { source: "/audio/events/fangxian-can-open.mp3?v=3", volume: 0.17 },
+        caption: { text: "他又开了一罐。", chance: 0.42 },
+        aiContext: { label: "方闲刚才又拉开了一罐饮料", source: "role", expiresMs: 90000 }
+      },
+      {
+        id: "door_light",
+        type: "light",
+        weight: 1,
+        minIntervalMs: 150000,
+        visual: { kind: "dataAttribute", key: "doorLightState", value: "bright", resetValue: "normal", durationMs: [2200, 3600] },
+        caption: { text: "便利店门口的光亮了一下。", chance: 0.12 },
+        aiContext: { label: "便利店门口的灯刚才亮了一下", source: "light", expiresMs: 60000 }
       }
     ]
   }
@@ -232,8 +234,24 @@ export function getSceneRequestState(sceneId, sceneState) {
   };
 }
 
-export function getAmbientEventList(sceneId) {
-  return sceneRuntime.ambientEvents[sceneId] || [];
+export function getAudioEventList(sceneId) {
+  return getSceneEventList(sceneId).filter((event) => event.audio);
+}
+
+export function getVisualEventList(sceneId) {
+  return getSceneEventList(sceneId).filter((event) => event.visual);
+}
+
+export function getSceneEventList(sceneId) {
+  return sceneRuntime.sceneEvents[sceneId] || [];
+}
+
+export function resolveSceneEventLabel(event, sceneState) {
+  return replaceSceneTokens(event?.aiContext?.label || event?.label || "", sceneState);
+}
+
+export function resolveSceneEventCaption(event, sceneState) {
+  return replaceSceneTokens(event?.caption?.text || "", sceneState);
 }
 
 export function getAmbientVolume(sceneId) {
@@ -258,4 +276,8 @@ function clampVolume(value) {
 
 function numberOr(value, fallback) {
   return Number.isFinite(Number(value)) ? Number(value) : fallback;
+}
+
+function replaceSceneTokens(text, sceneState) {
+  return String(text || "").replace("{catPosition}", getCatPositionLabel(sceneState)).trim();
 }
