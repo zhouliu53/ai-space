@@ -478,7 +478,6 @@ input:focus-visible {
   will-change: opacity, transform;
 }
 
-.visual-books,
 .visual-door-light,
 .visual-lamp {
   z-index: 1;
@@ -842,90 +841,47 @@ input:focus-visible {
 }
 
 .app[data-scene="weiyang"] {
-  --scene-bg: linear-gradient(180deg, rgba(4, 7, 15, 0.28) 0%, rgba(4, 7, 15, 0.08) 42%, rgba(4, 7, 15, 0.52) 100%), url('./assets/scene-weiyang-library.webp');
+  --scene-bg: linear-gradient(180deg, rgba(4, 7, 15, 0.22) 0%, rgba(4, 7, 15, 0.04) 42%, rgba(4, 7, 15, 0.5) 100%), url('./assets/scene-weiyang-library.webp');
   --weather-opacity: 0;
   --light-x: 42%;
   --light-y: 28%;
-  --light-color: rgba(232, 191, 116, 0.22);
+  --light-color: rgba(232, 191, 116, 0.34);
 }
 
 .app[data-scene="boming"] {
-  --scene-bg: linear-gradient(180deg, rgba(3, 7, 15, 0.14) 0%, rgba(3, 7, 15, 0.02) 45%, rgba(3, 7, 15, 0.52) 100%), url('./assets/scene-boming-railing.webp');
+  --scene-bg: linear-gradient(180deg, rgba(3, 7, 15, 0.1) 0%, rgba(3, 7, 15, 0) 45%, rgba(3, 7, 15, 0.5) 100%), url('./assets/scene-boming-railing.webp');
   --weather-opacity: 0;
   --light-x: 72%;
   --light-y: 24%;
-  --light-color: rgba(143, 181, 207, 0.18);
+  --light-color: rgba(143, 181, 207, 0.3);
 }
 
 .app[data-scene="fangxian"] {
-  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-cat-under-lamp.webp');
+  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.14) 0%, rgba(3, 8, 15, 0.03) 42%, rgba(3, 8, 15, 0.56) 100%), url('./assets/scene-fangxian-storefront-cat-under-lamp.webp');
   --weather-opacity: 0;
   --light-x: 50%;
   --light-y: 27%;
-  --light-color: rgba(215, 240, 255, 0.18);
+  --light-color: rgba(215, 240, 255, 0.3);
 }
 
 .app[data-scene="fangxian"][data-cat-position="under_lamp"] {
-  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-cat-under-lamp.webp');
+  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.14) 0%, rgba(3, 8, 15, 0.03) 42%, rgba(3, 8, 15, 0.56) 100%), url('./assets/scene-fangxian-storefront-cat-under-lamp.webp');
 }
 
 .app[data-scene="fangxian"][data-cat-position="near_door"] {
-  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-cat-near-door.webp');
+  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.14) 0%, rgba(3, 8, 15, 0.03) 42%, rgba(3, 8, 15, 0.56) 100%), url('./assets/scene-fangxian-storefront-cat-near-door.webp');
 }
 
 .app[data-scene="fangxian"][data-cat-position="near_fangxian"] {
-  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.18) 0%, rgba(3, 8, 15, 0.06) 42%, rgba(3, 8, 15, 0.58) 100%), url('./assets/scene-fangxian-storefront-cat-near-fangxian.webp');
-}
-
-.app[data-scene="weiyang"] .visual-books {
-  inset: auto auto 25% 4%;
-  width: 78px;
-  height: 34px;
-  opacity: 0.56;
-  border-radius: 3px;
-  background:
-    linear-gradient(180deg, rgba(223, 178, 108, 0.22), rgba(39, 27, 17, 0.68)),
-    linear-gradient(90deg, rgba(10, 8, 6, 0.9) 0 20%, rgba(118, 78, 39, 0.72) 20% 26%, rgba(19, 13, 9, 0.85) 26% 54%, rgba(146, 101, 54, 0.58) 54% 61%, rgba(12, 9, 7, 0.92) 61% 100%);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 230, 184, 0.12);
-  transition: opacity 900ms ease, width 900ms ease, transform 900ms ease;
-}
-
-.app[data-scene="weiyang"][data-books-level="0"] .visual-books {
-  width: 54px;
-  opacity: 0.42;
-  transform: translateY(3px);
-}
-
-.app[data-scene="weiyang"][data-books-level="2"] .visual-books {
-  width: 102px;
-  opacity: 0.68;
-  transform: translateY(-1px);
-}
-
-.app[data-scene="weiyang"] .visual-books::before,
-.app[data-scene="weiyang"] .visual-books::after {
-  content: "";
-  position: absolute;
-  left: 8px;
-  right: 6px;
-  height: 6px;
-  border-radius: 2px;
-  background: rgba(231, 190, 123, 0.16);
-}
-
-.app[data-scene="weiyang"] .visual-books::before {
-  top: 7px;
-}
-
-.app[data-scene="weiyang"] .visual-books::after {
-  bottom: 7px;
+  --scene-bg: linear-gradient(180deg, rgba(3, 8, 15, 0.14) 0%, rgba(3, 8, 15, 0.03) 42%, rgba(3, 8, 15, 0.56) 100%), url('./assets/scene-fangxian-storefront-cat-near-fangxian.webp');
 }
 
 .app[data-scene="weiyang"] .visual-lamp {
-  opacity: 0.28;
+  opacity: 0.44;
   background:
-    radial-gradient(circle at 76% 54%, rgba(255, 207, 122, 0.32), transparent 15%),
-    radial-gradient(circle at 80% 55%, rgba(255, 184, 86, 0.18), transparent 27%);
+    radial-gradient(circle at 76% 54%, rgba(255, 211, 129, 0.42), transparent 15%),
+    radial-gradient(circle at 80% 55%, rgba(255, 184, 86, 0.24), transparent 29%),
+    radial-gradient(ellipse at 36% 42%, rgba(255, 225, 166, 0.16), transparent 36%);
   mix-blend-mode: screen;
   transition: opacity 2600ms ease;
 }
@@ -951,7 +907,11 @@ input:focus-visible {
 }
 
 .app[data-scene="weiyang"][data-lamp-state="bright"] .visual-lamp {
-  opacity: 0.5;
+  opacity: 0.64;
+}
+
+.app[data-scene="boming"][data-cloud-preset="2"] {
+  --scene-bg: linear-gradient(180deg, rgba(3, 7, 15, 0.1) 0%, rgba(3, 7, 15, 0) 45%, rgba(3, 7, 15, 0.5) 100%), url('./assets/scene-boming-rooftop.webp');
 }
 
 .app[data-scene="boming"] .visual-cloud {
@@ -979,16 +939,12 @@ input:focus-visible {
   transform: translateY(2%);
 }
 
-.app[data-scene="boming"][data-cloud-preset="3"] .visual-cloud-front {
-  opacity: 0.24;
-  transform: translateY(-3%);
-}
-
 .app[data-scene="boming"] .visual-lamp {
-  opacity: 0.18;
+  opacity: 0.3;
   background:
-    radial-gradient(circle at 24% 67%, rgba(143, 181, 207, 0.16), transparent 12%),
-    radial-gradient(circle at 68% 65%, rgba(190, 174, 226, 0.12), transparent 10%);
+    radial-gradient(circle at 24% 67%, rgba(143, 181, 207, 0.24), transparent 13%),
+    radial-gradient(circle at 68% 65%, rgba(190, 174, 226, 0.18), transparent 11%),
+    radial-gradient(ellipse at 50% 76%, rgba(164, 196, 232, 0.12), transparent 38%);
   animation: far-city-light 11s ease-in-out infinite;
   mix-blend-mode: screen;
 }
@@ -1014,14 +970,16 @@ input:focus-visible {
 }
 
 .app[data-scene="fangxian"] .visual-door-light {
-  opacity: 0.16;
-  background: radial-gradient(ellipse at 57% 34%, rgba(205, 235, 255, 0.2), transparent 22%);
+  opacity: 0.28;
+  background:
+    radial-gradient(ellipse at 57% 34%, rgba(205, 235, 255, 0.32), transparent 23%),
+    radial-gradient(ellipse at 63% 58%, rgba(175, 229, 255, 0.14), transparent 28%);
   mix-blend-mode: screen;
   transition: opacity 1600ms ease;
 }
 
 .app[data-scene="fangxian"][data-door-light="bright"] .visual-door-light {
-  opacity: 0.32;
+  opacity: 0.44;
 }
 
 .app[data-scene="fangxian"] .foreground::before {

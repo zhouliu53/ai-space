@@ -5,7 +5,6 @@
     :data-scene="currentScene.id"
     :data-transition="spaceTransition || 'idle'"
     :data-cat-position="catPositionId"
-    :data-books-level="booksLevel"
     :data-lamp-state="lampState"
     :data-cloud-preset="cloudPreset"
     :data-door-light="doorLightState"
@@ -52,7 +51,6 @@
           <div class="visual-layer visual-cloud visual-cloud-back"></div>
           <div class="visual-layer visual-cloud visual-cloud-front"></div>
           <div class="weather-layer"></div>
-          <div class="visual-layer visual-books"></div>
           <div class="visual-layer visual-door-light"></div>
           <div class="visual-layer visual-lamp"></div>
           <div class="light-layer"></div>
@@ -365,7 +363,6 @@ const ambientEventState = reactive({});
 const currentScene = computed(() => scenes[currentSceneId.value]);
 const visibleMessages = computed(() => messages.value.filter((message) => message.type !== "user").slice(-2));
 const catPositionId = computed(() => records.sceneState.fangxian?.catPosition || "under_lamp");
-const booksLevel = computed(() => records.visualState.weiyang?.booksLevel ?? 1);
 const cloudPreset = computed(() => records.visualState.boming?.cloudPreset ?? 1);
 const visitText = computed(() => `来过 ${Math.max(1, records.visitCount)} 次`);
 const timeState = computed(() => {
@@ -451,7 +448,7 @@ function sanitizeVisualState(value) {
         : 4 * 60 * 60 * 1000
     },
     boming: {
-      cloudPreset: [1, 2, 3].includes(Number(boming.cloudPreset)) ? Number(boming.cloudPreset) : 1,
+      cloudPreset: [1, 2].includes(Number(boming.cloudPreset)) ? Number(boming.cloudPreset) : 1,
       cloudUpdatedAt: Number.isFinite(Number(boming.cloudUpdatedAt)) ? Number(boming.cloudUpdatedAt) : 0,
       cloudMinDurationMs: Number.isFinite(Number(boming.cloudMinDurationMs))
         ? Number(boming.cloudMinDurationMs)
@@ -503,7 +500,7 @@ function maybeUpdateVisualState(sceneId) {
     const elapsed = timestamp - (state.cloudUpdatedAt || 0);
     const minDuration = state.cloudMinDurationMs || 2 * 60 * 60 * 1000;
     if (elapsed >= minDuration) {
-      if (Math.random() < 0.5) state.cloudPreset = pickDifferentNumber([1, 2, 3], state.cloudPreset);
+      if (Math.random() < 0.5) state.cloudPreset = pickDifferentNumber([1, 2], state.cloudPreset);
       state.cloudUpdatedAt = timestamp;
       state.cloudMinDurationMs = randomBetween(2, 6) * 60 * 60 * 1000;
       saveRecords();
@@ -545,7 +542,7 @@ function triggerSceneVisualCue(sceneId) {
   }
   if (sceneId === "boming") {
     const state = records.visualState.boming;
-    state.cloudPreset = pickDifferentNumber([1, 2, 3], state.cloudPreset);
+    state.cloudPreset = pickDifferentNumber([1, 2], state.cloudPreset);
     state.cloudUpdatedAt = Date.now();
     saveRecords();
     return;
