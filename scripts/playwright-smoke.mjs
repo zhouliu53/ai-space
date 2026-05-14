@@ -38,6 +38,10 @@ const duchuanScene = await page.locator(".app").getAttribute("data-scene");
 if (duchuanScene !== "duchuan") {
   throw new Error(`Expected to enter duchuan scene, got ${duchuanScene}`);
 }
+if ((await page.locator(".back-fab").getAttribute("class"))?.includes("hidden")) {
+  await page.locator(".room-hit-area").click({ position: { x: 180, y: 320 } });
+  await page.waitForTimeout(180);
+}
 await page.locator(".back-fab").click();
 await page.waitForTimeout(900);
 

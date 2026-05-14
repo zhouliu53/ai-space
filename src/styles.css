@@ -294,7 +294,7 @@ h1 {
 
 .scene-card[data-card="duchuan"] {
   --card-bg: linear-gradient(135deg, rgba(111, 72, 42, 0.5), rgba(17, 20, 31, 0.86));
-  --card-image: url('./assets/scene-duchuan-train-interior.webp');
+  --card-image: url('./assets/scene-duchuan-window-view.png');
   right: 3%;
   bottom: 6%;
   animation-delay: -6.4s;
@@ -634,7 +634,7 @@ input:focus-visible {
 .room-fab,
 .sound-panel {
   position: relative;
-  z-index: 3;
+  z-index: 4;
 }
 
 .composer,
@@ -649,6 +649,11 @@ input:focus-visible {
   opacity: 0;
   transform: translateY(8px);
   pointer-events: none;
+}
+
+.app[data-silent-scene="true"] .composer,
+.app[data-silent-scene="true"] .lock-fab {
+  display: none;
 }
 
 .dialogue-zone {
@@ -785,6 +790,7 @@ input:focus-visible {
 .room-fab {
   position: absolute;
   right: 16px;
+  z-index: 6;
   width: 42px;
   height: 42px;
   color: rgba(248, 246, 235, 0.84);
@@ -889,14 +895,26 @@ input:focus-visible {
 }
 
 .app[data-scene="duchuan"] {
-  --scene-bg: linear-gradient(180deg, rgba(5, 7, 13, 0.08) 0%, rgba(5, 7, 13, 0.04) 42%, rgba(5, 7, 13, 0.62) 100%), url('./assets/scene-duchuan-train-interior.webp');
+  --duchuan-strip-ratio: 16.827;
+  --scene-bg:
+    radial-gradient(circle at 52% 18%, rgba(255, 201, 132, 0.05), transparent 24%),
+    linear-gradient(180deg, rgba(11, 10, 18, 0.9) 0%, rgba(9, 10, 18, 0.94) 100%);
   --weather-opacity: 0;
-  --light-x: 38%;
-  --light-y: 30%;
-  --light-color: rgba(255, 190, 112, 0.28);
+  --light-x: 52%;
+  --light-y: 20%;
+  --light-color: rgba(255, 191, 121, 0.24);
 }
 
 .app[data-scene="duchuan"] .scene-bg {
+  animation: none;
+}
+
+.app[data-scene="duchuan"] .foreground {
+  background:
+    linear-gradient(180deg, rgba(7, 6, 10, 0.94) 0%, rgba(10, 8, 10, 0.76) 7%, transparent 15%, transparent 78%, rgba(5, 4, 7, 0.56) 90%, rgba(2, 3, 6, 0.98) 100%),
+    linear-gradient(90deg, rgba(3, 4, 8, 0.84) 0 3.1%, transparent 3.4% 24.8%, rgba(7, 6, 8, 0.78) 26.3% 27.8%, transparent 28.2% 60.2%, rgba(7, 6, 8, 0.78) 61.6% 63.1%, transparent 63.6% 88.6%, rgba(5, 5, 8, 0.84) 90.5% 92.6%, transparent 93% 100%),
+    linear-gradient(180deg, transparent 0 33%, rgba(8, 7, 9, 0.56) 33.5% 35.2%, transparent 36% 60%, rgba(7, 6, 8, 0.5) 61.2% 62.6%, transparent 63.4% 100%),
+    linear-gradient(105deg, transparent 0 55%, rgba(255, 198, 112, 0.06) 61%, transparent 69%);
   animation: train-sway 5.4s ease-in-out infinite;
 }
 
@@ -1019,47 +1037,55 @@ input:focus-visible {
 }
 
 .app[data-scene="duchuan"] .visual-train-window {
-  inset: 12% 20% 49% 0;
-  opacity: 0.08;
-  background-image: url('./assets/scene-duchuan-city-strip.webp');
+  inset: 0 auto 0 0;
+  width: calc(100svh * var(--duchuan-strip-ratio) * 2);
+  height: 100%;
+  background-image: url('./assets/scene-duchuan-city-strip-long.webp');
   background-repeat: repeat-x;
-  background-size: auto 100%;
-  filter: blur(2.4px) saturate(0.92);
-  mix-blend-mode: screen;
-  clip-path: polygon(0 0, 72% 0, 82% 100%, 0 86%);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 70%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 70%, transparent 100%);
+  filter: saturate(1.02) brightness(1.02) contrast(1.02);
+  mix-blend-mode: normal;
+  clip-path: none;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 .app[data-scene="duchuan"] .visual-train-far {
-  opacity: 0.05;
-  animation: train-city-far 92s linear infinite;
+  opacity: 0.86;
+  background-size: calc(100svh * var(--duchuan-strip-ratio)) 100%;
+  background-position: 0 50%;
+  animation: train-city-far 132s linear infinite;
 }
 
 .app[data-scene="duchuan"] .visual-train-near {
-  opacity: 0.04;
-  filter: blur(0.9px) saturate(1.12);
-  animation: train-city-near 34s linear infinite;
+  inset: 0 auto 0 0;
+  opacity: 0.12;
+  background-size: calc(100svh * var(--duchuan-strip-ratio)) 40%;
+  background-position: 0 90%;
+  filter: blur(0.45px) saturate(1.08) brightness(1.04) contrast(1.06);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, transparent 66%, rgba(0, 0, 0, 0.1) 76%, #000 86%, #000 98%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, transparent 66%, rgba(0, 0, 0, 0.1) 76%, #000 86%, #000 98%, transparent 100%);
+  animation: train-city-near 72s linear infinite;
 }
 
 .app[data-scene="duchuan"] .visual-train-sweep {
+  inset: 0;
   opacity: 0.06;
   background:
-    linear-gradient(102deg, transparent 0 38%, rgba(255, 205, 132, 0.1) 48%, transparent 64%),
-    radial-gradient(ellipse at 34% 22%, rgba(255, 184, 96, 0.08), transparent 34%);
+    linear-gradient(104deg, transparent 0 38%, rgba(255, 205, 132, 0.07) 49%, transparent 66%),
+    radial-gradient(ellipse at 50% 24%, rgba(255, 184, 96, 0.05), transparent 42%);
   mix-blend-mode: screen;
-  animation: train-light-sweep 18s ease-in-out infinite;
+  animation: train-light-sweep 14s ease-in-out infinite;
   transition: opacity 900ms ease, filter 900ms ease;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 78%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 16%, #000 78%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 82%, transparent 100%);
 }
 
 .app[data-scene="duchuan"][data-train-light="glow"] .visual-train-sweep {
-  opacity: 0.22;
+  opacity: 0.26;
 }
 
 .app[data-scene="duchuan"][data-train-light="station"] .visual-train-sweep {
-  opacity: 0.34;
+  opacity: 0.4;
   filter: brightness(1.22) saturate(1.12);
 }
 
@@ -1070,14 +1096,28 @@ input:focus-visible {
 .app[data-scene="duchuan"] .foreground::before {
   content: "";
   position: absolute;
-  inset: 16% 6% 44% 6%;
+  inset: 0;
   background:
-    linear-gradient(90deg, rgba(255, 203, 131, 0.04), rgba(255, 203, 131, 0.1), rgba(255, 203, 131, 0.03)),
-    radial-gradient(ellipse at 28% 32%, rgba(255, 174, 92, 0.16), transparent 40%);
-  opacity: 0.26;
-  filter: blur(10px);
+    radial-gradient(circle at 68% 7%, rgba(255, 199, 116, 0.36), transparent 5.8%),
+    radial-gradient(circle at 88% 12%, rgba(255, 190, 104, 0.22), transparent 4.4%),
+    linear-gradient(180deg, rgba(255, 184, 95, 0.06) 0%, transparent 24%);
+  opacity: 0.72;
+  filter: blur(0.2px);
   mix-blend-mode: screen;
   animation: train-window-reflect 20s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.app[data-scene="duchuan"] .foreground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, transparent 64%, rgba(3, 4, 7, 0.24) 70%, rgba(1, 2, 5, 0.78) 100%),
+    radial-gradient(ellipse at 17% 92%, rgba(255, 185, 92, 0.12), transparent 18%),
+    radial-gradient(ellipse at 74% 87%, rgba(255, 187, 94, 0.08), transparent 22%);
+  opacity: 0.86;
+  pointer-events: none;
 }
 
 .app[data-scene="weiyang"] .dialogue-zone {
@@ -1126,7 +1166,7 @@ input:focus-visible {
 }
 
 .app[data-scene="duchuan"] .dialogue-zone {
-  padding-top: min(32svh, 290px);
+  padding-top: min(26svh, 230px);
 }
 
 .app[data-scene="duchuan"] .ambient-line {
@@ -1139,8 +1179,21 @@ input:focus-visible {
 }
 
 .app[data-scene="duchuan"] .bubble {
-  max-width: min(66%, 285px);
+  max-width: min(70%, 310px);
   color: rgba(255, 238, 210, 0.86);
+  white-space: pre-line;
+}
+
+.app[data-scene="duchuan"] .bubble.scene {
+  font-size: 15px;
+  line-height: 1.96;
+  color: rgba(255, 235, 205, 0.84);
+  opacity: 0.9;
+}
+
+.app[data-scene="duchuan"] .message-log {
+  max-height: 32svh;
+  gap: 12px;
 }
 
 @keyframes rain {
@@ -1173,13 +1226,13 @@ input:focus-visible {
 }
 
 @keyframes train-city-far {
-  from { background-position: 0 50%; }
-  to { background-position: -900px 50%; }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(-100svh * var(--duchuan-strip-ratio)), 0, 0); }
 }
 
 @keyframes train-city-near {
-  from { background-position: 0 50%; }
-  to { background-position: -1280px 50%; }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(-100svh * var(--duchuan-strip-ratio)), 0, 0); }
 }
 
 @keyframes train-light-sweep {

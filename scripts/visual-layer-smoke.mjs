@@ -14,10 +14,12 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 
-for (const sceneId of ["boming", "fangxian"]) {
+const sceneIds = ["boming", "fangxian", "duchuan"];
+
+for (const sceneId of sceneIds) {
   await page.goto(baseUrl, { waitUntil: "networkidle" });
   await page.locator(`.scene-card[data-card="${sceneId}"]`).click();
-  await page.waitForTimeout(1600);
+  await page.waitForTimeout(sceneId === "duchuan" ? 2600 : 1600);
   await page.screenshot({ path: resolve(outputDir, `${sceneId}.png`), fullPage: true });
 }
 
@@ -25,8 +27,5 @@ await browser.close();
 
 console.log(JSON.stringify({
   ok: true,
-  screenshots: [
-    "test-results/visual-layers/boming.png",
-    "test-results/visual-layers/fangxian.png"
-  ]
+  screenshots: sceneIds.map((sceneId) => `test-results/visual-layers/${sceneId}.png`)
 }, null, 2));

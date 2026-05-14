@@ -3,6 +3,7 @@
     class="app"
     :data-view="view"
     :data-scene="currentScene.id"
+    :data-silent-scene="isSilentScene ? 'true' : 'false'"
     :data-transition="spaceTransition || 'idle'"
     v-bind="sceneVisualAttributes"
   >
@@ -86,6 +87,7 @@
       </button>
 
       <button
+        v-if="!isSilentScene"
         class="icon-button room-fab lock-fab"
         :class="{ hidden: !roomUiVisible, active: roomUiLocked }"
         type="button"
@@ -103,7 +105,7 @@
         <span>{{ volumePercent }}</span>
       </section>
 
-      <section class="dialogue-zone">
+      <section class="dialogue-zone" :class="{ 'silent-zone': isSilentScene }">
         <p class="ambient-line">{{ ambientLine }}</p>
         <p class="event-line" :class="{ visible: eventLine }">{{ eventLine }}</p>
         <div ref="logEl" class="message-log">
@@ -114,6 +116,7 @@
       </section>
 
       <form
+        v-if="!isSilentScene"
         class="composer"
         :class="{ hidden: !roomUiVisible }"
         @submit.prevent="sendMessage"
@@ -176,6 +179,86 @@ const defaultRecords = {
 const AMBIENT_CROSSFADE_MS = 9000;
 const FIRST_EVENT_DELAY = [26000, 52000];
 const EVENT_DELAY = [70000, 160000];
+const SILENT_SCENE_IDS = new Set(["duchuan"]);
+const DUCHUAN_ENTRY_LINES = [
+  "车门合上了。",
+  "你坐在靠窗的位置。"
+];
+const DUCHUAN_LEAVE_LINES = [
+  "车慢了下来。\n\n你站起来，走向车门。\n\n靠窗的位置空了下来。",
+  "门开了一会儿。\n\n站台风很轻。\n\n这节车厢又往前去了。",
+  "你从靠窗的位置离开。\n\n身后的灯晃了一下。\n\n车门慢慢合上。"
+];
+const DUCHUAN_CRUISE_EVENTS = [
+  {
+    id: "window_lights",
+    line: "窗外的灯被拉成很长的线。",
+    eventLine: "远处的灯一盏一盏滑过去。",
+    visualState: "glow"
+  },
+  {
+    id: "quiet_car",
+    line: "这一段路没有人说话。",
+    eventLine: "车厢轻轻晃着。",
+    visualState: "joint"
+  },
+  {
+    id: "long_window",
+    line: "窗外的景色慢慢换了一层。",
+    eventLine: "车还在往前。",
+    visualState: "glow"
+  }
+];
+const DUCHUAN_FLOW_STEPS = {
+  approach: {
+    id: "station_approach",
+    line: "车慢了下来。\n\n远处站台的光靠近了一点。",
+    eventLine: "电车正在靠站。",
+    visualState: "station"
+  },
+  doorsOpen: {
+    id: "doors_open",
+    line: "门开了。\n\n站台的风短短地进来一下。",
+    eventLine: "车门开了一会儿。",
+    visualState: "station"
+  },
+  board: {
+    id: "passenger_door",
+    line: "有人上车了。\n\n他站在车门边，看着线路图。",
+    eventLine: "车门边多了一道很淡的影子。",
+    visualState: "station"
+  },
+  sitBeside: {
+    id: "seat_sinks",
+    line: "旁边的座位轻轻陷下去一点。\n\n伞靠在脚边，还在滴水。",
+    eventLine: "旁边的座位短暂有人坐下。",
+    visualState: "glow"
+  },
+  leaveBeside: {
+    id: "seat_empty",
+    line: "旁边的人拿起伞，下了车。\n\n座位又空了。",
+    eventLine: "车厢里又少了一点声音。",
+    visualState: "station"
+  },
+  doorsClose: {
+    id: "doors_close",
+    line: "门关上了。\n\n车又慢慢往前。",
+    eventLine: "站台退到后面。",
+    visualState: "glow"
+  }
+};
+const sceneAssetUrls = {
+  weiyang: [new URL("./assets/scene-weiyang-library.webp", import.meta.url).href],
+  boming: [new URL("./assets/scene-boming-railing.webp", import.meta.url).href],
+  fangxian: [
+    new URL("./assets/scene-fangxian-storefront-cat-under-lamp.webp", import.meta.url).href,
+    new URL("./assets/scene-fangxian-storefront-cat-near-door.webp", import.meta.url).href,
+    new URL("./assets/scene-fangxian-storefront-cat-near-fangxian.webp", import.meta.url).href
+  ],
+  duchuan: [new URL("./assets/scene-duchuan-city-strip-long.webp", import.meta.url).href]
+};
+const preloadedSceneAssets = new Set();
+const preloadingSceneAssets = new Map();
 
 const sceneList = Object.values(scenes);
 const records = reactive(loadRecords());
@@ -219,14 +302,25 @@ let introTimer = 0;
 let eventCaptionTimer = 0;
 let visualTimer = 0;
 let visualResetTimer = 0;
+let silentFlowTimer = 0;
 let audio = null;
 let roomSession = 0;
+const duchuanFlowState = {
+  phase: "between",
+  nextStationAt: 0,
+  stationCount: 0,
+  passengerBeside: false
+};
 const ambientBufferCache = new Map();
 const recentSceneEvents = ref([]);
 const ambientEventState = reactive({});
 
 const currentScene = computed(() => scenes[currentSceneId.value]);
-const visibleMessages = computed(() => messages.value.filter((message) => message.type !== "user").slice(-2));
+const isSilentScene = computed(() => SILENT_SCENE_IDS.has(currentScene.value.id));
+const visibleMessages = computed(() => {
+  const roleMessages = messages.value.filter((message) => message.type !== "user");
+  return isSilentScene.value ? roleMessages.slice(-3) : roleMessages.slice(-2);
+});
 const sceneVisualAttributes = computed(() => ({
   "data-cat-position": records.sceneState.fangxian?.catPosition || sceneRuntime.sceneStateDefaults.fangxian.catPosition,
   "data-lamp-state": lampState.value,
@@ -357,6 +451,136 @@ function resolveDuration(value, fallback) {
   return Number.isFinite(Number(value)) ? Number(value) : fallback;
 }
 
+function preloadSceneAssets(sceneId) {
+  const urls = sceneAssetUrls[sceneId] || [];
+  const pendingUrls = urls.filter((url) => !preloadedSceneAssets.has(url));
+  if (!pendingUrls.length) return Promise.resolve();
+  if (preloadingSceneAssets.has(sceneId)) return preloadingSceneAssets.get(sceneId);
+  const promise = Promise.allSettled(pendingUrls.map(preloadImage)).then(() => {
+    pendingUrls.forEach((url) => preloadedSceneAssets.add(url));
+    preloadingSceneAssets.delete(sceneId);
+  });
+  preloadingSceneAssets.set(sceneId, promise);
+  return promise;
+}
+
+function preloadImage(url) {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.decoding = "async";
+    image.onload = () => resolve();
+    image.onerror = () => resolve();
+    image.src = url;
+    if (image.complete) resolve();
+  });
+}
+
+function waitFor(ms) {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
+
+function isSilentSceneId(sceneId) {
+  return SILENT_SCENE_IDS.has(sceneId);
+}
+
+function isFastFlowTest() {
+  return localStorage.getItem("ai-space-test-fast-flow") === "1";
+}
+
+function resolveSilentDelay(value, fallback) {
+  if (isFastFlowTest()) return Math.min(resolveDuration(value, fallback), 3600);
+  return resolveDuration(value, fallback);
+}
+
+function resetDuchuanFlowState() {
+  duchuanFlowState.phase = "between";
+  duchuanFlowState.stationCount = 0;
+  duchuanFlowState.passengerBeside = false;
+  duchuanFlowState.nextStationAt = Date.now() + randomBetween(240000, 420000);
+}
+
+function addSilentSceneLine(text) {
+  addMessage(text, "scene", { includeInHistory: false });
+}
+
+function scheduleSilentSceneFlow(sceneId, delay = randomBetween(120000, 210000)) {
+  window.clearTimeout(silentFlowTimer);
+  if (!isSilentSceneId(sceneId) || view.value !== "room" || isLeaving.value) return;
+  const sessionSnapshot = roomSession;
+  silentFlowTimer = window.setTimeout(() => {
+    if (view.value !== "room" || isLeaving.value || currentScene.value.id !== sceneId || sessionSnapshot !== roomSession) return;
+    playSilentSceneFlow(sceneId);
+  }, resolveSilentDelay(delay, 120000));
+}
+
+function playSilentSceneFlow(sceneId) {
+  if (!isSilentSceneId(sceneId)) return;
+  const timestamp = Date.now();
+  let event = null;
+  let nextDelay = randomBetween(120000, 210000);
+
+  if (duchuanFlowState.phase === "between") {
+    const shouldApproachStation = timestamp >= duchuanFlowState.nextStationAt || (isFastFlowTest() && duchuanFlowState.stationCount === 0);
+    if (shouldApproachStation) {
+      event = DUCHUAN_FLOW_STEPS.approach;
+      duchuanFlowState.phase = "doors_open";
+      nextDelay = randomBetween(9000, 15000);
+    } else {
+      event = randomItem(DUCHUAN_CRUISE_EVENTS);
+      nextDelay = randomBetween(110000, 190000);
+    }
+  } else if (duchuanFlowState.phase === "doors_open") {
+    event = DUCHUAN_FLOW_STEPS.doorsOpen;
+    duchuanFlowState.phase = "boarding";
+    nextDelay = randomBetween(6000, 11000);
+  } else if (duchuanFlowState.phase === "boarding") {
+    if (duchuanFlowState.passengerBeside && Math.random() < 0.52) {
+      event = DUCHUAN_FLOW_STEPS.leaveBeside;
+      duchuanFlowState.passengerBeside = false;
+    } else if (!duchuanFlowState.passengerBeside && Math.random() < 0.42) {
+      event = Math.random() < 0.52 ? DUCHUAN_FLOW_STEPS.sitBeside : DUCHUAN_FLOW_STEPS.board;
+      duchuanFlowState.passengerBeside = event.id === "seat_sinks";
+    } else {
+      event = DUCHUAN_FLOW_STEPS.doorsClose;
+    }
+    duchuanFlowState.phase = event.id === "doors_close" ? "between" : "doors_close";
+    nextDelay = event.id === "doors_close" ? randomBetween(120000, 210000) : randomBetween(5000, 9000);
+  } else {
+    event = DUCHUAN_FLOW_STEPS.doorsClose;
+    duchuanFlowState.phase = "between";
+    duchuanFlowState.stationCount += 1;
+    duchuanFlowState.nextStationAt = timestamp + randomBetween(260000, 520000);
+    nextDelay = randomBetween(120000, 210000);
+  }
+
+  if (!event) return;
+  addSilentSceneLine(event.line);
+  if (event.eventLine) {
+    eventLine.value = event.eventLine;
+    window.clearTimeout(eventCaptionTimer);
+    eventCaptionTimer = window.setTimeout(clearEventLine, 6200);
+  }
+  if (event.visualState) {
+    window.clearTimeout(visualResetTimer);
+    trainLightState.value = event.visualState;
+    scheduleVisualReset(() => {
+      trainLightState.value = "normal";
+    }, event.visualState === "station" ? 6400 : 3600);
+  }
+  recordSceneEvent({
+    id: event.id,
+    type: "environment",
+    aiContext: {
+      label: event.eventLine || event.line.replace(/\s+/g, " "),
+      source: "environment",
+      expiresMs: 90000
+    }
+  });
+  scheduleSilentSceneFlow(sceneId, nextDelay);
+}
+
 function buildSceneStateForRequest(sceneId) {
   const activeEvents = pruneRecentSceneEvents().map((event) => ({
     id: event.id,
@@ -371,17 +595,20 @@ function buildSceneStateForRequest(sceneId) {
   };
 }
 
-function enterScene(sceneId) {
-  if (view.value !== "home" || spaceTransition.value !== "idle") return;
+async function enterScene(sceneId) {
+  if (view.value !== "home" || spaceTransition.value !== "idle" || pendingSceneId.value) return;
   window.clearTimeout(transitionTimer);
   window.clearTimeout(introTimer);
+  window.clearTimeout(silentFlowTimer);
+  pendingSceneId.value = sceneId;
+  await Promise.race([preloadSceneAssets(sceneId), waitFor(900)]);
+  if (view.value !== "home" || spaceTransition.value !== "idle" || pendingSceneId.value !== sceneId) return;
   stopVoiceLines();
   roomSession += 1;
   const sessionSnapshot = roomSession;
   isReplying.value = false;
   isLeaving.value = false;
   currentSceneId.value = sceneId;
-  pendingSceneId.value = sceneId;
   records.favoriteCharacter = sceneId;
   records.visitCount += 1;
   maybeUpdateSceneState(sceneId);
@@ -400,6 +627,7 @@ function enterScene(sceneId) {
     recentSceneEvents.value = [];
     resetAmbientEventState(sceneId);
     ambientLine.value = randomItem(currentScene.value.ambience.lines);
+    if (isSilentSceneId(sceneId)) resetDuchuanFlowState();
     enteredAt.value = Date.now();
     lastFallbackKey.value = "";
     fallbackStreak.value = 0;
@@ -412,12 +640,26 @@ function enterScene(sceneId) {
     resetSceneVisualRuntime(sceneId);
     addEvent(`去了${currentScene.value.place}`);
     spaceTransition.value = "room-in";
-    introTimer = window.setTimeout(() => {
-    if (view.value === "room" && sessionSnapshot === roomSession) {
-        addMessage(pickSceneLine(currentScene.value.introPool, currentScene.value.intro), "role", { includeInHistory: false });
+    if (isSilentSceneId(sceneId)) {
+      introTimer = window.setTimeout(() => {
+        if (view.value === "room" && sessionSnapshot === roomSession) {
+          addSilentSceneLine(DUCHUAN_ENTRY_LINES.join("\n\n"));
+          scheduleSilentSceneFlow(sceneId, 90000);
+        }
+      }, 820);
+    } else {
+      introTimer = window.setTimeout(() => {
+        if (view.value === "room" && sessionSnapshot === roomSession) {
+          addMessage(pickSceneLine(currentScene.value.introPool, currentScene.value.intro), "role", { includeInHistory: false });
+        }
+      }, 820);
+      if (records.soundEnabled) {
+        window.setTimeout(() => {
+          if (view.value === "room" && sessionSnapshot === roomSession) startAmbientSound({ fadeIn: true });
+        }, 980);
       }
-    }, 820);
-    if (records.soundEnabled) {
+    }
+    if (isSilentSceneId(sceneId) && records.soundEnabled) {
       window.setTimeout(() => {
         if (view.value === "room" && sessionSnapshot === roomSession) startAmbientSound({ fadeIn: true });
       }, 980);
@@ -432,13 +674,18 @@ function leaveScene() {
   if (isLeaving.value || view.value !== "room") return;
   window.clearTimeout(transitionTimer);
   window.clearTimeout(introTimer);
+  window.clearTimeout(silentFlowTimer);
   isLeaving.value = true;
   roomSession += 1;
   isReplying.value = false;
   soundPanelVisible.value = false;
   roomUiVisible.value = false;
-  addMessage(pickSceneLine(currentScene.value.leavePool, currentScene.value.replies.leave), "role", { includeInHistory: false });
-  playVoiceLine("leave");
+  if (isSilentScene.value) {
+    addSilentSceneLine(randomItem(DUCHUAN_LEAVE_LINES));
+  } else {
+    addMessage(pickSceneLine(currentScene.value.leavePool, currentScene.value.replies.leave), "role", { includeInHistory: false });
+    playVoiceLine("leave");
+  }
   persistStay();
   fadeAudio(0, 1300);
   window.clearTimeout(visualTimer);
@@ -460,7 +707,7 @@ function leaveScene() {
 }
 
 function sendMessage() {
-  if (!inputText.value || isReplying.value || view.value !== "room") return;
+  if (isSilentScene.value || !inputText.value || isReplying.value || view.value !== "room") return;
   const userText = inputText.value;
   const sceneSnapshot = currentScene.value;
   const sessionSnapshot = roomSession;
@@ -656,6 +903,20 @@ function checkSilence() {
   const uiElapsed = Date.now() - lastUiActivity.value;
   if (!roomUiLocked.value && !composerFocused.value && uiElapsed > 4200) {
     hideRoomUi();
+  }
+  if (isSilentScene.value) {
+    if (elapsed > 240000) {
+      if (idleStage.value >= 3) return;
+      ambientLine.value = randomItem(currentScene.value.ambience.lines);
+      idleStage.value = 3;
+      return;
+    }
+    if (elapsed > 90000) {
+      if (idleStage.value >= 1) return;
+      ambientLine.value = randomItem(currentScene.value.ambience.lines);
+      idleStage.value = 1;
+    }
+    return;
   }
   if (elapsed > 120000) {
     if (idleStage.value >= 3) return;
@@ -1170,6 +1431,9 @@ onMounted(() => {
   ambientLine.value = randomItem(currentScene.value.ambience.lines);
   tickTimer = window.setInterval(checkSilence, 1000);
   window.addEventListener("beforeunload", persistStay);
+  window.setTimeout(() => {
+    sceneIds.forEach((sceneId) => preloadSceneAssets(sceneId));
+  }, 1200);
 });
 
 onBeforeUnmount(() => {
@@ -1179,6 +1443,7 @@ onBeforeUnmount(() => {
   window.clearTimeout(eventCaptionTimer);
   window.clearTimeout(visualTimer);
   window.clearTimeout(visualResetTimer);
+  window.clearTimeout(silentFlowTimer);
   window.removeEventListener("beforeunload", persistStay);
   stopAmbientSound();
   stopVoiceLines();
