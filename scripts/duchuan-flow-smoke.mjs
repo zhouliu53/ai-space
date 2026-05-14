@@ -23,21 +23,23 @@ page.on("request", (request) => {
 });
 
 try {
-await page.goto(TARGET, { waitUntil: "networkidle" });
-await page.evaluate(() => localStorage.setItem("ai-space-test-fast-flow", "1"));
-await page.reload({ waitUntil: "networkidle" });
-await page.locator('.scene-card[data-card="duchuan"]').click();
-  await page.waitForTimeout(1800);
+  await page.goto(TARGET, { waitUntil: "networkidle" });
+  await page.evaluate(() => localStorage.setItem("ai-space-test-fast-flow", "1"));
+  await page.reload({ waitUntil: "networkidle" });
+  await page.locator('.scene-card[data-card="duchuan"]').click();
+  await page.waitForTimeout(1600);
 
-  const appState = await page.locator(".app").evaluate((element) => ({
+  let appState = await page.locator(".app").evaluate((element) => ({
     view: element.getAttribute("data-view"),
     scene: element.getAttribute("data-scene"),
-    silent: element.getAttribute("data-silent-scene")
+    silent: element.getAttribute("data-silent-scene"),
+    motion: element.getAttribute("data-train-motion")
   }));
 
   assert(appState.view === "room", `expected room view, got ${appState.view}`);
   assert(appState.scene === "duchuan", `expected duchuan scene, got ${appState.scene}`);
   assert(appState.silent === "true", "duchuan should be marked as a silent scene");
+  assert(appState.motion === "stopped", `duchuan should start stopped, got ${appState.motion}`);
 
   assert(await page.locator(".composer").count() === 0, "silent scene should not render composer");
   assert(await page.locator(".lock-fab").count() === 0, "silent scene should not render UI lock button");
@@ -50,12 +52,35 @@ await page.locator('.scene-card[data-card="duchuan"]').click();
   assert(entryText.includes("车门合上了"), "entry text should be local environmental text");
   assert(!entryText.includes("（他"), "entry text should not introduce an NPC-style speaker");
 
+  const stoppedLayerState = await page.locator(".visual-train-far").evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      display: style.display,
+      opacity: Number(style.opacity),
+      animationName: style.animationName,
+      animationPlayState: style.animationPlayState,
+      transform: style.transform
+    };
+  });
+
+  assert(stoppedLayerState.animationPlayState === "paused", "main moving city layer should pause while the tram is stopped");
+
+  await page.waitForTimeout(2200);
+  appState = await page.locator(".app").evaluate((element) => ({
+    view: element.getAttribute("data-view"),
+    scene: element.getAttribute("data-scene"),
+    silent: element.getAttribute("data-silent-scene"),
+    motion: element.getAttribute("data-train-motion")
+  }));
+  assert(appState.motion === "moving", `duchuan should start moving after boarding, got ${appState.motion}`);
+
   const layerStateBefore = await page.locator(".visual-train-far").evaluate((element) => {
     const style = getComputedStyle(element);
     return {
       display: style.display,
       opacity: Number(style.opacity),
       animationName: style.animationName,
+      animationPlayState: style.animationPlayState,
       transform: style.transform
     };
   });
@@ -72,6 +97,7 @@ await page.locator('.scene-card[data-card="duchuan"]').click();
   assert(layerStateBefore.display !== "none", "main moving city layer must not be hidden");
   assert(layerStateBefore.opacity > 0.2, "main moving city layer opacity is too low");
   assert(layerStateBefore.animationName.includes("train-city-far"), "main moving city layer should use train-city-far animation");
+  assert(layerStateBefore.animationPlayState === "running", "main moving city layer should run while the tram is moving");
   assert(
     layerStateBefore.transform !== layerStateAfter.transform,
     `city layer did not move: ${layerStateBefore.transform}`
@@ -86,6 +112,7 @@ await page.locator('.scene-card[data-card="duchuan"]').click();
   console.log(JSON.stringify({
     ok: true,
     appState,
+    stoppedLayerState,
     layerStateBefore,
     layerStateAfter,
     chatRequests: chatRequests.length,

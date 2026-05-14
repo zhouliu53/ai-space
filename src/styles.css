@@ -1080,6 +1080,12 @@ input:focus-visible {
   mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 82%, transparent 100%);
 }
 
+.app[data-scene="duchuan"][data-train-motion="stopped"] .visual-train-window,
+.app[data-scene="duchuan"][data-train-motion="stopped"] .visual-train-sweep,
+.app[data-scene="duchuan"][data-train-motion="stopped"] .foreground {
+  animation-play-state: paused;
+}
+
 .app[data-scene="duchuan"][data-train-light="glow"] .visual-train-sweep {
   opacity: 0.26;
 }

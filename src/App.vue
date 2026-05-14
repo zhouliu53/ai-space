@@ -179,74 +179,6 @@ const defaultRecords = {
 const AMBIENT_CROSSFADE_MS = 9000;
 const FIRST_EVENT_DELAY = [26000, 52000];
 const EVENT_DELAY = [70000, 160000];
-const SILENT_SCENE_IDS = new Set(["duchuan"]);
-const DUCHUAN_ENTRY_LINES = [
-  "车门合上了。",
-  "你坐在靠窗的位置。"
-];
-const DUCHUAN_LEAVE_LINES = [
-  "车慢了下来。\n\n你站起来，走向车门。\n\n靠窗的位置空了下来。",
-  "门开了一会儿。\n\n站台风很轻。\n\n这节车厢又往前去了。",
-  "你从靠窗的位置离开。\n\n身后的灯晃了一下。\n\n车门慢慢合上。"
-];
-const DUCHUAN_CRUISE_EVENTS = [
-  {
-    id: "window_lights",
-    line: "窗外的灯被拉成很长的线。",
-    eventLine: "远处的灯一盏一盏滑过去。",
-    visualState: "glow"
-  },
-  {
-    id: "quiet_car",
-    line: "这一段路没有人说话。",
-    eventLine: "车厢轻轻晃着。",
-    visualState: "joint"
-  },
-  {
-    id: "long_window",
-    line: "窗外的景色慢慢换了一层。",
-    eventLine: "车还在往前。",
-    visualState: "glow"
-  }
-];
-const DUCHUAN_FLOW_STEPS = {
-  approach: {
-    id: "station_approach",
-    line: "车慢了下来。\n\n远处站台的光靠近了一点。",
-    eventLine: "电车正在靠站。",
-    visualState: "station"
-  },
-  doorsOpen: {
-    id: "doors_open",
-    line: "门开了。\n\n站台的风短短地进来一下。",
-    eventLine: "车门开了一会儿。",
-    visualState: "station"
-  },
-  board: {
-    id: "passenger_door",
-    line: "有人上车了。\n\n他站在车门边，看着线路图。",
-    eventLine: "车门边多了一道很淡的影子。",
-    visualState: "station"
-  },
-  sitBeside: {
-    id: "seat_sinks",
-    line: "旁边的座位轻轻陷下去一点。\n\n伞靠在脚边，还在滴水。",
-    eventLine: "旁边的座位短暂有人坐下。",
-    visualState: "glow"
-  },
-  leaveBeside: {
-    id: "seat_empty",
-    line: "旁边的人拿起伞，下了车。\n\n座位又空了。",
-    eventLine: "车厢里又少了一点声音。",
-    visualState: "station"
-  },
-  doorsClose: {
-    id: "doors_close",
-    line: "门关上了。\n\n车又慢慢往前。",
-    eventLine: "站台退到后面。",
-    visualState: "glow"
-  }
-};
 const sceneAssetUrls = {
   weiyang: [new URL("./assets/scene-weiyang-library.webp", import.meta.url).href],
   boming: [new URL("./assets/scene-boming-railing.webp", import.meta.url).href],
@@ -289,6 +221,7 @@ const composerFocused = ref(false);
 const lampState = ref("normal");
 const doorLightState = ref("normal");
 const trainLightState = ref("normal");
+const trainMotionState = ref("stopped");
 const gesture = reactive({
   pointerId: null,
   startX: 0,
@@ -305,7 +238,7 @@ let visualResetTimer = 0;
 let silentFlowTimer = 0;
 let audio = null;
 let roomSession = 0;
-const duchuanFlowState = {
+const silentFlowState = {
   phase: "between",
   nextStationAt: 0,
   stationCount: 0,
@@ -316,7 +249,7 @@ const recentSceneEvents = ref([]);
 const ambientEventState = reactive({});
 
 const currentScene = computed(() => scenes[currentSceneId.value]);
-const isSilentScene = computed(() => SILENT_SCENE_IDS.has(currentScene.value.id));
+const isSilentScene = computed(() => Boolean(getSilentSceneConfig(currentScene.value.id)));
 const visibleMessages = computed(() => {
   const roleMessages = messages.value.filter((message) => message.type !== "user");
   return isSilentScene.value ? roleMessages.slice(-3) : roleMessages.slice(-2);
@@ -326,7 +259,8 @@ const sceneVisualAttributes = computed(() => ({
   "data-lamp-state": lampState.value,
   "data-cloud-preset": records.visualState.boming?.cloudPreset ?? sceneRuntime.visualStateDefaults.boming.cloudPreset,
   "data-door-light": doorLightState.value,
-  "data-train-light": trainLightState.value
+  "data-train-light": trainLightState.value,
+  "data-train-motion": isSilentSceneId(currentScene.value.id) ? trainMotionState.value : "moving"
 }));
 const visitText = computed(() => `来过 ${Math.max(1, records.visitCount)} 次`);
 const timeState = computed(() => {
@@ -393,12 +327,14 @@ function maybeUpdateVisualState(sceneId) {
 }
 
 function resetSceneVisualRuntime(sceneId) {
+  const silentConfig = getSilentSceneConfig(sceneId);
   window.clearTimeout(visualTimer);
   window.clearTimeout(visualResetTimer);
   lampState.value = "normal";
   doorLightState.value = "normal";
   trainLightState.value = "normal";
-  if (view.value !== "room" || isLeaving.value) return;
+  trainMotionState.value = silentConfig?.initialMotionState || "moving";
+  if (view.value !== "room" || isLeaving.value || silentConfig) return;
   scheduleSceneVisualCue(sceneId, randomBetween(18000, 42000));
 }
 
@@ -481,8 +417,12 @@ function waitFor(ms) {
   });
 }
 
+function getSilentSceneConfig(sceneId) {
+  return sceneRuntime.silentScenes?.[sceneId] || null;
+}
+
 function isSilentSceneId(sceneId) {
-  return SILENT_SCENE_IDS.has(sceneId);
+  return Boolean(getSilentSceneConfig(sceneId));
 }
 
 function isFastFlowTest() {
@@ -494,14 +434,23 @@ function resolveSilentDelay(value, fallback) {
   return resolveDuration(value, fallback);
 }
 
-function resetDuchuanFlowState() {
-  duchuanFlowState.phase = "between";
-  duchuanFlowState.stationCount = 0;
-  duchuanFlowState.passengerBeside = false;
-  duchuanFlowState.nextStationAt = Date.now() + randomBetween(240000, 420000);
+function resetSilentFlowState(sceneId) {
+  const silentConfig = getSilentSceneConfig(sceneId);
+  const delays = silentConfig?.flow?.delays || {};
+  silentFlowState.phase = "between";
+  silentFlowState.stationCount = 0;
+  silentFlowState.passengerBeside = false;
+  silentFlowState.nextStationAt = Date.now() + resolveDuration(delays.nextStation, 300000);
+}
+
+function setSceneMotion(state, sceneId = currentScene.value.id) {
+  if (!getSilentSceneConfig(sceneId) || currentScene.value.id !== sceneId) return;
+  trainMotionState.value = state === "moving" ? "moving" : "stopped";
+  updateSound();
 }
 
 function addSilentSceneLine(text) {
+  if (!text) return;
   addMessage(text, "scene", { includeInHistory: false });
 }
 
@@ -516,43 +465,60 @@ function scheduleSilentSceneFlow(sceneId, delay = randomBetween(120000, 210000))
 }
 
 function playSilentSceneFlow(sceneId) {
-  if (!isSilentSceneId(sceneId)) return;
+  const silentConfig = getSilentSceneConfig(sceneId);
+  if (!silentConfig) return;
+  const flowConfig = silentConfig.flow || {};
+  const delays = flowConfig.delays || {};
+  const steps = flowConfig.steps || {};
+  const passengerConfig = flowConfig.passenger || {};
   const timestamp = Date.now();
   let event = null;
-  let nextDelay = randomBetween(120000, 210000);
+  let nextDelay = resolveDuration(delays.between, 150000);
 
-  if (duchuanFlowState.phase === "between") {
-    const shouldApproachStation = timestamp >= duchuanFlowState.nextStationAt || (isFastFlowTest() && duchuanFlowState.stationCount === 0);
+  if (silentFlowState.phase === "between") {
+    setSceneMotion(silentConfig.ambientWhenMotionState || "moving", sceneId);
+    const shouldApproachStation = timestamp >= silentFlowState.nextStationAt || (isFastFlowTest() && silentFlowState.stationCount === 0);
     if (shouldApproachStation) {
-      event = DUCHUAN_FLOW_STEPS.approach;
-      duchuanFlowState.phase = "doors_open";
-      nextDelay = randomBetween(9000, 15000);
+      event = steps.approach;
+      silentFlowState.phase = "doors_open";
+      nextDelay = resolveDuration(delays.approachToOpen, 12000);
     } else {
-      event = randomItem(DUCHUAN_CRUISE_EVENTS);
-      nextDelay = randomBetween(110000, 190000);
+      event = randomItem(flowConfig.cruiseEvents || []);
+      nextDelay = resolveDuration(delays.cruise, 150000);
     }
-  } else if (duchuanFlowState.phase === "doors_open") {
-    event = DUCHUAN_FLOW_STEPS.doorsOpen;
-    duchuanFlowState.phase = "boarding";
-    nextDelay = randomBetween(6000, 11000);
-  } else if (duchuanFlowState.phase === "boarding") {
-    if (duchuanFlowState.passengerBeside && Math.random() < 0.52) {
-      event = DUCHUAN_FLOW_STEPS.leaveBeside;
-      duchuanFlowState.passengerBeside = false;
-    } else if (!duchuanFlowState.passengerBeside && Math.random() < 0.42) {
-      event = Math.random() < 0.52 ? DUCHUAN_FLOW_STEPS.sitBeside : DUCHUAN_FLOW_STEPS.board;
-      duchuanFlowState.passengerBeside = event.id === "seat_sinks";
+  } else if (silentFlowState.phase === "doors_open") {
+    setSceneMotion("stopped", sceneId);
+    event = steps.doorsOpen;
+    silentFlowState.phase = "boarding";
+    nextDelay = resolveDuration(delays.openToBoarding, 8500);
+  } else if (silentFlowState.phase === "boarding") {
+    setSceneMotion("stopped", sceneId);
+    if (silentFlowState.passengerBeside && Math.random() < (passengerConfig.leaveBesideChance ?? 0.52)) {
+      event = steps.leaveBeside;
+      silentFlowState.passengerBeside = false;
+    } else if (!silentFlowState.passengerBeside && Math.random() < (passengerConfig.boardChance ?? 0.42)) {
+      event = Math.random() < (passengerConfig.sitBesideChance ?? 0.52) ? steps.sitBeside : steps.board;
+      silentFlowState.passengerBeside = event?.id === "seat_sinks";
     } else {
-      event = DUCHUAN_FLOW_STEPS.doorsClose;
+      event = steps.doorsClose;
     }
-    duchuanFlowState.phase = event.id === "doors_close" ? "between" : "doors_close";
-    nextDelay = event.id === "doors_close" ? randomBetween(120000, 210000) : randomBetween(5000, 9000);
+    if (event?.id === "doors_close") {
+      silentFlowState.phase = "between";
+      silentFlowState.stationCount += 1;
+      silentFlowState.nextStationAt = timestamp + resolveDuration(delays.nextStationAfterStop, 390000);
+      nextDelay = resolveDuration(delays.between, 150000);
+      window.setTimeout(() => setSceneMotion(silentConfig.ambientWhenMotionState || "moving", sceneId), delays.resumeMotion ?? 1400);
+    } else {
+      silentFlowState.phase = "doors_close";
+      nextDelay = resolveDuration(delays.passengerToClose, 7000);
+    }
   } else {
-    event = DUCHUAN_FLOW_STEPS.doorsClose;
-    duchuanFlowState.phase = "between";
-    duchuanFlowState.stationCount += 1;
-    duchuanFlowState.nextStationAt = timestamp + randomBetween(260000, 520000);
-    nextDelay = randomBetween(120000, 210000);
+    event = steps.doorsClose;
+    silentFlowState.phase = "between";
+    silentFlowState.stationCount += 1;
+    silentFlowState.nextStationAt = timestamp + resolveDuration(delays.nextStationAfterStop, 390000);
+    nextDelay = resolveDuration(delays.between, 150000);
+    window.setTimeout(() => setSceneMotion(silentConfig.ambientWhenMotionState || "moving", sceneId), delays.resumeMotion ?? 1400);
   }
 
   if (!event) return;
@@ -560,14 +526,14 @@ function playSilentSceneFlow(sceneId) {
   if (event.eventLine) {
     eventLine.value = event.eventLine;
     window.clearTimeout(eventCaptionTimer);
-    eventCaptionTimer = window.setTimeout(clearEventLine, 6200);
+    eventCaptionTimer = window.setTimeout(clearEventLine, flowConfig.eventCaptionDurationMs ?? 6200);
   }
   if (event.visualState) {
     window.clearTimeout(visualResetTimer);
     trainLightState.value = event.visualState;
     scheduleVisualReset(() => {
       trainLightState.value = "normal";
-    }, event.visualState === "station" ? 6400 : 3600);
+    }, event.visualState === "station" ? (flowConfig.visualDurations?.station ?? 6400) : (flowConfig.visualDurations?.default ?? 3600));
   }
   recordSceneEvent({
     id: event.id,
@@ -627,7 +593,7 @@ async function enterScene(sceneId) {
     recentSceneEvents.value = [];
     resetAmbientEventState(sceneId);
     ambientLine.value = randomItem(currentScene.value.ambience.lines);
-    if (isSilentSceneId(sceneId)) resetDuchuanFlowState();
+    if (isSilentSceneId(sceneId)) resetSilentFlowState(sceneId);
     enteredAt.value = Date.now();
     lastFallbackKey.value = "";
     fallbackStreak.value = 0;
@@ -641,10 +607,17 @@ async function enterScene(sceneId) {
     addEvent(`去了${currentScene.value.place}`);
     spaceTransition.value = "room-in";
     if (isSilentSceneId(sceneId)) {
+      const silentConfig = getSilentSceneConfig(sceneId);
+      const flowConfig = silentConfig?.flow || {};
       introTimer = window.setTimeout(() => {
         if (view.value === "room" && sessionSnapshot === roomSession) {
-          addSilentSceneLine(DUCHUAN_ENTRY_LINES.join("\n\n"));
-          scheduleSilentSceneFlow(sceneId, 90000);
+          addSilentSceneLine((silentConfig?.entryLines || []).join("\n\n"));
+          window.setTimeout(() => {
+            if (view.value === "room" && sessionSnapshot === roomSession && currentScene.value.id === sceneId) {
+              setSceneMotion(silentConfig?.ambientWhenMotionState || "moving", sceneId);
+            }
+          }, flowConfig.firstMoveDelayMs ?? 1800);
+          scheduleSilentSceneFlow(sceneId, flowConfig.firstFlowDelayMs ?? 90000);
         }
       }, 820);
     } else {
@@ -681,7 +654,7 @@ function leaveScene() {
   soundPanelVisible.value = false;
   roomUiVisible.value = false;
   if (isSilentScene.value) {
-    addSilentSceneLine(randomItem(DUCHUAN_LEAVE_LINES));
+    addSilentSceneLine(randomItem(getSilentSceneConfig(currentScene.value.id)?.leaveLines || []));
   } else {
     addMessage(pickSceneLine(currentScene.value.leavePool, currentScene.value.replies.leave), "role", { includeInHistory: false });
     playVoiceLine("leave");
@@ -905,13 +878,15 @@ function checkSilence() {
     hideRoomUi();
   }
   if (isSilentScene.value) {
-    if (elapsed > 240000) {
+    const silentConfig = getSilentSceneConfig(currentScene.value.id);
+    const silenceConfig = silentConfig?.silence || {};
+    if (elapsed > (silenceConfig.ambientRefreshMs ?? 240000)) {
       if (idleStage.value >= 3) return;
       ambientLine.value = randomItem(currentScene.value.ambience.lines);
       idleStage.value = 3;
       return;
     }
-    if (elapsed > 90000) {
+    if (elapsed > (silenceConfig.ambientLineMs ?? 90000)) {
       if (idleStage.value >= 1) return;
       ambientLine.value = randomItem(currentScene.value.ambience.lines);
       idleStage.value = 1;
@@ -1165,20 +1140,27 @@ function currentSceneGain() {
   return getAmbientVolume(currentScene.value.id) * (records.sceneVolumes[currentScene.value.id] ?? 1);
 }
 
+function currentSceneAmbientGate() {
+  const silentConfig = getSilentSceneConfig(currentScene.value.id);
+  const requiredMotionState = silentConfig?.ambientWhenMotionState;
+  return requiredMotionState && trainMotionState.value !== requiredMotionState ? 0 : 1;
+}
+
 function updateSound() {
   if (!audio) return;
   const fade = audio.fade ?? 1;
+  const ambientGate = currentSceneAmbientGate();
   if (audio.master) {
     audio.master.gain.value = records.soundEnabled ? records.volume * 0.2 * fade : 0;
   }
   if (audio.ambientGain) {
-    audio.ambientGain.gain.value = records.soundEnabled ? records.volume * currentSceneGain() * fade : 0;
+    audio.ambientGain.gain.value = records.soundEnabled ? records.volume * currentSceneGain() * ambientGate * fade : 0;
   }
   if (audio.ambientEl) {
-    audio.ambientEl.volume = records.soundEnabled ? records.volume * currentSceneGain() * fade * (audio.ambientLevel ?? 1) : 0;
+    audio.ambientEl.volume = records.soundEnabled ? records.volume * currentSceneGain() * ambientGate * fade * (audio.ambientLevel ?? 1) : 0;
   }
   if (audio.nextAmbientEl) {
-    audio.nextAmbientEl.volume = records.soundEnabled ? records.volume * currentSceneGain() * fade * (audio.nextAmbientLevel ?? 0) : 0;
+    audio.nextAmbientEl.volume = records.soundEnabled ? records.volume * currentSceneGain() * ambientGate * fade * (audio.nextAmbientLevel ?? 0) : 0;
   }
   audio.eventEls.forEach((entry) => {
     entry.element.volume = records.soundEnabled

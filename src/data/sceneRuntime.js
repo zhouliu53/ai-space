@@ -3,7 +3,8 @@ export const sceneRuntime = {
   ambientAudio: {
     weiyang: "/audio/ambient-weiyang-rain.mp3?v=3",
     boming: "/audio/ambient-boming-wind.mp3?v=3",
-    fangxian: "/audio/ambient-fangxian-store.mp3?v=3"
+    fangxian: "/audio/ambient-fangxian-store.mp3?v=3",
+    duchuan: "/audio/ambient-duchuan-train.mp3?v=1"
   },
   ambientVolumes: {
     weiyang: 0.16,
@@ -16,6 +17,108 @@ export const sceneRuntime = {
     boming: { baseFrequency: 132, modFrequency: 31, oscillator: "sine" },
     fangxian: { baseFrequency: 92, modFrequency: 47, oscillator: "sine" },
     duchuan: { baseFrequency: 74, modFrequency: 18, oscillator: "sine" }
+  },
+  silentScenes: {
+    duchuan: {
+      mode: "tram_flow",
+      initialMotionState: "stopped",
+      ambientWhenMotionState: "moving",
+      entryLines: [
+        "车门合上了。",
+        "你坐在靠窗的位置。"
+      ],
+      leaveLines: [
+        "车慢了下来。\n\n你站起来，走向车门。\n\n靠窗的位置空了下来。",
+        "门开了一会儿。\n\n站台风很轻。\n\n这节车厢又往前去了。",
+        "你从靠窗的位置离开。\n\n身后的灯晃了一下。\n\n车门慢慢合上。"
+      ],
+      flow: {
+        firstMoveDelayMs: 1800,
+        firstFlowDelayMs: 90000,
+        eventCaptionDurationMs: 6200,
+        visualDurations: {
+          default: 3600,
+          station: 6400
+        },
+        delays: {
+          nextStation: [240000, 420000],
+          nextStationAfterStop: [260000, 520000],
+          cruise: [110000, 190000],
+          between: [120000, 210000],
+          approachToOpen: [9000, 15000],
+          openToBoarding: [6000, 11000],
+          passengerToClose: [5000, 9000],
+          resumeMotion: 1400
+        },
+        passenger: {
+          boardChance: 0.42,
+          sitBesideChance: 0.52,
+          leaveBesideChance: 0.52
+        },
+        cruiseEvents: [
+          {
+            id: "window_lights",
+            line: "窗外的灯被拉成很长的线。",
+            eventLine: "远处的灯一盏一盏滑过去。",
+            visualState: "glow"
+          },
+          {
+            id: "quiet_car",
+            line: "这一段路没有人说话。",
+            eventLine: "车厢轻轻晃着。",
+            visualState: "joint"
+          },
+          {
+            id: "long_window",
+            line: "窗外的景色慢慢换了一层。",
+            eventLine: "车还在往前。",
+            visualState: "glow"
+          }
+        ],
+        steps: {
+          approach: {
+            id: "station_approach",
+            line: "车慢了下来。\n\n远处站台的光靠近了一点。",
+            eventLine: "电车正在靠站。",
+            visualState: "station"
+          },
+          doorsOpen: {
+            id: "doors_open",
+            line: "门开了。\n\n站台的风短短地进来一下。",
+            eventLine: "车门开了一会儿。",
+            visualState: "station"
+          },
+          board: {
+            id: "passenger_door",
+            line: "有人上车了。\n\n他站在车门边，看着线路图。",
+            eventLine: "车门边多了一道很淡的影子。",
+            visualState: "station"
+          },
+          sitBeside: {
+            id: "seat_sinks",
+            line: "旁边的座位轻轻陷下去一点。\n\n伞靠在脚边，还在滴水。",
+            eventLine: "旁边的座位短暂有人坐下。",
+            visualState: "glow"
+          },
+          leaveBeside: {
+            id: "seat_empty",
+            line: "旁边的人拿起伞，下了车。\n\n座位又空了。",
+            eventLine: "车厢里又少了一点声音。",
+            visualState: "station"
+          },
+          doorsClose: {
+            id: "doors_close",
+            line: "门关上了。\n\n车又慢慢往前。",
+            eventLine: "站台退到后面。",
+            visualState: "glow"
+          }
+        }
+      },
+      silence: {
+        ambientLineMs: 90000,
+        ambientRefreshMs: 240000
+      }
+    }
   },
   voiceLinesEnabled: false,
   voiceLines: {
