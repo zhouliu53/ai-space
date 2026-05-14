@@ -294,7 +294,7 @@ h1 {
 
 .scene-card[data-card="duchuan"] {
   --card-bg: linear-gradient(135deg, rgba(111, 72, 42, 0.5), rgba(17, 20, 31, 0.86));
-  --card-image: url('./assets/scene-duchuan-window-view.png');
+  --card-image: url('./assets/scene-duchuan-window-thumb.webp');
   right: 3%;
   bottom: 6%;
   animation-delay: -6.4s;
@@ -1502,4 +1502,161 @@ input:focus-visible {
     width: 76px;
     height: 76px;
   }
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  .scene-bg {
+    animation: none;
+  }
+
+  .light-layer {
+    animation-duration: 9s;
+  }
+
+  .space-curtain,
+  .sound-panel,
+  .composer input,
+  .composer button,
+  .icon-button {
+    backdrop-filter: none;
+  }
+
+  .home-view::before,
+  .home-view::after,
+  .city-layer::after {
+    animation-duration: 34s;
+  }
+
+  .scene-symbol {
+    animation: none;
+  }
+
+  .app[data-scene="boming"] .visual-cloud-front,
+  .app[data-scene="boming"] .visual-cloud-back,
+  .app[data-scene="boming"] .weather-layer,
+  .app[data-scene="boming"] .visual-door-light,
+  .app[data-scene="boming"] .foreground::before {
+    display: none;
+  }
+
+  .app[data-scene="boming"] .visual-lamp {
+    opacity: 0.18;
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  .app[data-scene="boming"] .light-layer {
+    opacity: 0.6;
+    animation: none;
+  }
+
+  .app[data-scene="duchuan"] .visual-train-window {
+    background-image: url('./assets/scene-duchuan-city-strip-mobile.webp');
+  }
+
+  .app[data-scene="duchuan"] .visual-train-near,
+  .app[data-scene="duchuan"] .visual-train-sweep {
+    display: none;
+  }
+
+  .app[data-scene="duchuan"] .visual-train-far {
+    opacity: 0.9;
+    animation-duration: 96s;
+  }
+
+  .app[data-scene="duchuan"] .foreground {
+    animation: none;
+  }
+
+  .app[data-scene="duchuan"] .foreground::before {
+    opacity: 0.42;
+    filter: none;
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  .app[data-scene="weiyang"] .foreground::before {
+    filter: none;
+    opacity: 0.12;
+    animation: none;
+  }
+
+  .app[data-scene="fangxian"] .foreground::before {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  .space-curtain {
+    will-change: opacity;
+  }
+
+  .app[data-transition="home-out"] .home-view {
+    animation: home-depart-mobile 420ms ease-in both;
+  }
+
+  .app[data-transition="home-out"] .scene-card:not(.entering),
+  .app[data-transition="home-out"] .home-header,
+  .app[data-transition="home-out"] .home-footer {
+    animation: home-elements-quiet-mobile 340ms ease-in both;
+  }
+
+  .app[data-transition="home-out"] .space-curtain {
+    animation: curtain-rise-mobile 420ms ease-in both;
+  }
+
+  .app[data-transition="room-in"] .space-curtain,
+  .app[data-transition="home-in"] .space-curtain {
+    animation: curtain-drop-mobile 620ms ease-out both;
+  }
+
+  .app[data-transition="room-in"] .room-view {
+    animation: room-arrive-mobile 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .app[data-transition="room-out"] .room-view {
+    animation: room-leave-mobile 520ms ease-in both;
+  }
+
+  .app[data-transition="room-out"] .space-curtain {
+    animation: curtain-rise-mobile 520ms ease-in both;
+  }
+
+  .app[data-transition="home-in"] .home-view {
+    animation: home-return-mobile 520ms ease-out both;
+  }
+}
+
+@keyframes curtain-rise-mobile {
+  from { opacity: 0; }
+  to { opacity: 0.92; }
+}
+
+@keyframes curtain-drop-mobile {
+  from { opacity: 0.92; }
+  to { opacity: 0; }
+}
+
+@keyframes room-arrive-mobile {
+  from { opacity: 0; transform: scale(1.004); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes room-leave-mobile {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0.12; transform: scale(0.998); }
+}
+
+@keyframes home-depart-mobile {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0.1; transform: scale(1.003); }
+}
+
+@keyframes home-return-mobile {
+  from { opacity: 0.08; transform: scale(1.003); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes home-elements-quiet-mobile {
+  from { opacity: 1; }
+  to { opacity: 0.22; }
 }

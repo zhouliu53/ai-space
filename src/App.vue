@@ -187,7 +187,10 @@ const sceneAssetUrls = {
     new URL("./assets/scene-fangxian-storefront-cat-near-door.webp", import.meta.url).href,
     new URL("./assets/scene-fangxian-storefront-cat-near-fangxian.webp", import.meta.url).href
   ],
-  duchuan: [new URL("./assets/scene-duchuan-city-strip-long.webp", import.meta.url).href]
+  duchuan: {
+    mobile: [new URL("./assets/scene-duchuan-city-strip-mobile.webp", import.meta.url).href],
+    desktop: [new URL("./assets/scene-duchuan-city-strip-long.webp", import.meta.url).href]
+  }
 };
 const preloadedSceneAssets = new Set();
 const preloadingSceneAssets = new Map();
@@ -388,7 +391,7 @@ function resolveDuration(value, fallback) {
 }
 
 function preloadSceneAssets(sceneId) {
-  const urls = sceneAssetUrls[sceneId] || [];
+  const urls = getSceneAssetUrls(sceneId);
   const pendingUrls = urls.filter((url) => !preloadedSceneAssets.has(url));
   if (!pendingUrls.length) return Promise.resolve();
   if (preloadingSceneAssets.has(sceneId)) return preloadingSceneAssets.get(sceneId);
@@ -400,11 +403,27 @@ function preloadSceneAssets(sceneId) {
   return promise;
 }
 
+function getSceneAssetUrls(sceneId) {
+  const urls = sceneAssetUrls[sceneId] || [];
+  if (Array.isArray(urls)) return urls;
+  return isMobilePerfViewport() ? (urls.mobile || urls.desktop || []) : (urls.desktop || urls.mobile || []);
+}
+
+function isMobilePerfViewport() {
+  if (typeof window === "undefined" || !window.matchMedia) return false;
+  return window.matchMedia("(pointer: coarse), (max-width: 640px)").matches;
+}
+
 function preloadImage(url) {
   return new Promise((resolve) => {
     const image = new Image();
     image.decoding = "async";
-    image.onload = () => resolve();
+    image.onload = async () => {
+      try {
+        if (image.decode) await image.decode();
+      } catch {}
+      resolve();
+    };
     image.onerror = () => resolve();
     image.src = url;
     if (image.complete) resolve();
@@ -567,7 +586,8 @@ async function enterScene(sceneId) {
   window.clearTimeout(introTimer);
   window.clearTimeout(silentFlowTimer);
   pendingSceneId.value = sceneId;
-  await Promise.race([preloadSceneAssets(sceneId), waitFor(900)]);
+  const maxPreloadWait = isMobilePerfViewport() ? 420 : 700;
+  await Promise.race([preloadSceneAssets(sceneId), waitFor(maxPreloadWait)]);
   if (view.value !== "home" || spaceTransition.value !== "idle" || pendingSceneId.value !== sceneId) return;
   stopVoiceLines();
   roomSession += 1;
@@ -1413,9 +1433,15 @@ onMounted(() => {
   ambientLine.value = randomItem(currentScene.value.ambience.lines);
   tickTimer = window.setInterval(checkSilence, 1000);
   window.addEventListener("beforeunload", persistStay);
-  window.setTimeout(() => {
-    sceneIds.forEach((sceneId) => preloadSceneAssets(sceneId));
-  }, 1200);
+  const preloadQueue = [
+    records.favoriteCharacter || sceneRuntime.defaultSceneId,
+    ...sceneIds.filter((sceneId) => sceneId !== records.favoriteCharacter)
+  ];
+  preloadQueue.forEach((sceneId, index) => {
+    window.setTimeout(() => {
+      if (view.value === "home") preloadSceneAssets(sceneId);
+    }, 2600 + index * 2200);
+  });
 });
 
 onBeforeUnmount(() => {

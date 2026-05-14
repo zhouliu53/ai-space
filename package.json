@@ -14,7 +14,8 @@
     "assets:audio-real": "node scripts/download-real-audio.mjs",
     "test:audio": "node scripts/audio-smoke.mjs",
     "test:ui": "node scripts/playwright-smoke.mjs",
-    "test:duchuan": "node scripts/duchuan-flow-smoke.mjs"
+    "test:duchuan": "node scripts/duchuan-flow-smoke.mjs",
+    "test:perf": "node scripts/performance-smoke.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-vue": "^5.2.4",
