@@ -101,7 +101,9 @@ await page.waitForTimeout(4500);
 await page.screenshot({ path: resolve(outputDir, "03-room-chat.png"), fullPage: true });
 
 const bubbles = await page.locator(".bubble").count();
-if (bubbles < 1 || bubbles > 2) throw new Error(`Expected 1-2 visible subtitle bubbles, got ${bubbles}`);
+if (bubbles < 2 || bubbles > 3) throw new Error(`Expected 2-3 visible subtitle bubbles, got ${bubbles}`);
+const userBubbles = await page.locator(".bubble.user").count();
+if (userBubbles < 1) throw new Error("User message should be visible in the subtitle stream");
 
 const viewport = page.viewportSize();
 const composerBox = await page.locator(".composer").boundingBox();

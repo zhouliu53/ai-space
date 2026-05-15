@@ -256,8 +256,11 @@ const ambientEventState = reactive({});
 const currentScene = computed(() => scenes[currentSceneId.value]);
 const isSilentScene = computed(() => Boolean(getSilentSceneConfig(currentScene.value.id)));
 const visibleMessages = computed(() => {
-  const roleMessages = messages.value.filter((message) => message.type !== "user");
-  return isSilentScene.value ? roleMessages.slice(-2) : roleMessages.slice(-1);
+  const displayMessages = messages.value.filter((message) => ["role", "scene", "user"].includes(message.type));
+  if (isSilentScene.value) {
+    return displayMessages.filter((message) => message.type !== "user").slice(-2);
+  }
+  return displayMessages.slice(-2);
 });
 const sceneVisualAttributes = computed(() => ({
   "data-cat-position": records.sceneState.fangxian?.catPosition || sceneRuntime.sceneStateDefaults.fangxian.catPosition,

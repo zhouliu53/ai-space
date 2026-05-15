@@ -10,7 +10,9 @@
   --gold: #e7bd77;
   --blue: #8fb5cf;
   --mint: #b9e7e0;
-  font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --subtitle-font: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "PingFang SC", "Microsoft YaHei", serif;
+  --ui-font: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-family: var(--ui-font);
 }
 
 * {
@@ -664,20 +666,11 @@ input:focus-visible {
   padding-top: min(30svh, 260px);
   padding-bottom: 2px;
   pointer-events: none;
+  font-family: var(--subtitle-font);
 }
 
 .dialogue-zone::before {
-  content: "";
-  position: absolute;
-  left: -14px;
-  top: min(24svh, 220px);
-  width: min(86%, 340px);
-  height: min(34svh, 280px);
-  background:
-    radial-gradient(ellipse at 18% 45%, rgba(0, 0, 0, 0.5), transparent 62%),
-    linear-gradient(90deg, rgba(2, 4, 10, 0.4), rgba(2, 4, 10, 0.16) 60%, transparent);
-  opacity: 0.7;
-  pointer-events: none;
+  content: none;
 }
 
 .ambient-line {
@@ -686,11 +679,12 @@ input:focus-visible {
   width: min(64%, 270px);
   margin: 0;
   text-align: left;
-  color: rgba(248, 246, 235, 0.46);
+  color: rgba(239, 217, 180, 0.42);
   font-size: 11px;
   line-height: 1.8;
   letter-spacing: 0.02em;
-  text-shadow: 0 3px 16px rgba(0, 0, 0, 1), 0 0 1px rgba(0, 0, 0, 0.92);
+  font-weight: 400;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.96), 0 8px 24px rgba(0, 0, 0, 0.78);
 }
 
 .event-line {
@@ -699,11 +693,12 @@ input:focus-visible {
   width: min(58%, 250px);
   min-height: 20px;
   margin: -4px 0 0;
-  color: rgba(248, 246, 235, 0.62);
+  color: rgba(241, 221, 190, 0.58);
   font-size: 12px;
   line-height: 1.7;
   letter-spacing: 0;
-  text-shadow: 0 3px 16px rgba(0, 0, 0, 1), 0 0 1px rgba(0, 0, 0, 0.92);
+  font-weight: 400;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.96), 0 8px 24px rgba(0, 0, 0, 0.76);
   opacity: 0;
   transform: translateY(4px);
   transition: opacity 900ms ease, transform 900ms ease;
@@ -719,7 +714,8 @@ input:focus-visible {
   z-index: 1;
   display: grid;
   align-content: end;
-  gap: 8px;
+  justify-items: start;
+  gap: 10px;
   max-height: 22svh;
   min-height: 0;
   overflow: hidden;
@@ -739,17 +735,28 @@ input:focus-visible {
   border-radius: 0;
   line-height: 1.78;
   font-size: 14px;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   background: transparent;
-  color: rgba(248, 246, 235, 0.78);
-  text-shadow: 0 3px 18px rgba(0, 0, 0, 1), 0 0 1px rgba(0, 0, 0, 0.96), 0 0 22px rgba(0, 0, 0, 0.56);
-  opacity: 0.64;
+  color: rgba(246, 236, 216, 0.74);
+  font-weight: 500;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.98), 0 10px 30px rgba(0, 0, 0, 0.78);
+  opacity: 0.58;
   backdrop-filter: none;
   white-space: pre-line;
 }
 
 .bubble.user {
-  display: none;
+  justify-self: end;
+  max-width: min(62%, 260px);
+  color: rgba(193, 213, 231, 0.66);
+  font-family: var(--ui-font);
+  font-size: 12px;
+  line-height: 1.72;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-align: right;
+  opacity: 0.82;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92), 0 8px 22px rgba(0, 0, 0, 0.66);
 }
 
 .bubble:last-child {
@@ -757,7 +764,7 @@ input:focus-visible {
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: rgba(248, 246, 235, 0.9);
+  color: rgba(248, 240, 222, 0.9);
   opacity: 1;
   backdrop-filter: none;
 }
@@ -769,10 +776,12 @@ input:focus-visible {
 
 .bubble-action {
   margin-bottom: 2px;
-  color: rgba(248, 246, 235, 0.52);
-  font-size: 12px;
+  color: rgba(236, 219, 190, 0.52);
+  font-family: var(--ui-font);
+  font-size: 11px;
   line-height: 1.7;
   letter-spacing: 0;
+  font-weight: 400;
 }
 
 .bubble-speech {
@@ -782,6 +791,8 @@ input:focus-visible {
 .bubble.user:last-child {
   border: 0;
   background: transparent;
+  color: rgba(193, 213, 231, 0.72);
+  opacity: 0.88;
 }
 
 .composer {
@@ -1171,6 +1182,11 @@ input:focus-visible {
   color: rgba(255, 244, 214, 0.9);
 }
 
+.app[data-scene="weiyang"] .bubble.user {
+  max-width: min(62%, 260px);
+  color: rgba(205, 222, 236, 0.68);
+}
+
 .app[data-scene="boming"] .dialogue-zone {
   padding-top: min(30svh, 250px);
 }
@@ -1191,14 +1207,17 @@ input:focus-visible {
   color: rgba(222, 236, 244, 0.82);
 }
 
+.app[data-scene="boming"] .bubble.user {
+  max-width: min(58%, 240px);
+  color: rgba(185, 207, 224, 0.58);
+}
+
 .app[data-scene="fangxian"] .dialogue-zone {
   padding-top: min(42svh, 360px);
 }
 
 .app[data-scene="fangxian"] .dialogue-zone::before {
-  top: min(35svh, 300px);
-  width: min(82%, 330px);
-  opacity: 0.82;
+  content: none;
 }
 
 .app[data-scene="fangxian"] .ambient-line {
@@ -1212,6 +1231,11 @@ input:focus-visible {
 .app[data-scene="fangxian"] .bubble {
   max-width: min(62%, 270px);
   color: rgba(235, 247, 242, 0.9);
+}
+
+.app[data-scene="fangxian"] .bubble.user {
+  max-width: min(60%, 250px);
+  color: rgba(188, 218, 224, 0.66);
 }
 
 .app[data-scene="duchuan"] .dialogue-zone {
@@ -1229,14 +1253,14 @@ input:focus-visible {
 
 .app[data-scene="duchuan"] .bubble {
   max-width: min(70%, 310px);
-  color: rgba(255, 238, 210, 0.86);
+  color: rgba(255, 231, 202, 0.82);
   white-space: pre-line;
 }
 
 .app[data-scene="duchuan"] .bubble.scene {
   font-size: 14px;
   line-height: 1.96;
-  color: rgba(255, 235, 205, 0.84);
+  color: rgba(255, 226, 194, 0.84);
   opacity: 0.9;
 }
 
