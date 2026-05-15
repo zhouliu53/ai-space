@@ -25,7 +25,7 @@ export const sceneRuntime = {
       ambientWhenMotionState: "moving",
       entryLines: [
         "车门合上了。",
-        "你坐在靠窗的位置。"
+        "你坐到靠窗的位置。\n\n对面的座位空着。"
       ],
       leaveLines: [
         "车慢了下来。\n\n你站起来，走向车门。\n\n靠窗的位置空了下来。",
@@ -58,19 +58,19 @@ export const sceneRuntime = {
         cruiseEvents: [
           {
             id: "window_lights",
-            line: "窗外的灯被拉成很长的线。",
-            eventLine: "远处的灯一盏一盏滑过去。",
+            line: "窗外的楼影平平地往后滑。",
+            eventLine: "远处的灯贴着窗边过去。",
             visualState: "glow"
           },
           {
             id: "quiet_car",
-            line: "这一段路没有人说话。",
-            eventLine: "车厢轻轻晃着。",
+            line: "对面的座位一直空着。\n\n车厢轻轻晃着。",
+            eventLine: "空座椅晃了一下。",
             visualState: "joint"
           },
           {
             id: "long_window",
-            line: "窗外的景色慢慢换了一层。",
+            line: "窗外的河面暗了一点。\n\n灯影还在往后退。",
             eventLine: "车还在往前。",
             visualState: "glow"
           }
@@ -90,14 +90,14 @@ export const sceneRuntime = {
           },
           board: {
             id: "passenger_door",
-            line: "有人上车了。\n\n他站在车门边，看着线路图。",
+            line: "有人上车了。\n\n他站在门边，没有坐过来。",
             eventLine: "车门边多了一道很淡的影子。",
             visualState: "station"
           },
           sitBeside: {
             id: "seat_sinks",
-            line: "旁边的座位轻轻陷下去一点。\n\n伞靠在脚边，还在滴水。",
-            eventLine: "旁边的座位短暂有人坐下。",
+            line: "身侧的座位轻轻陷下去一点。\n\n伞靠在脚边，还在滴水。",
+            eventLine: "身侧短暂有人坐下。",
             visualState: "glow"
           },
           leaveBeside: {

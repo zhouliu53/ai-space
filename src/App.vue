@@ -190,8 +190,14 @@ const sceneAssetUrls = {
     new URL("./assets/scene-fangxian-storefront-cat-near-fangxian.webp", import.meta.url).href
   ],
   duchuan: {
-    mobile: [new URL("./assets/scene-duchuan-city-strip-mobile.webp", import.meta.url).href],
-    desktop: [new URL("./assets/scene-duchuan-city-strip-long.webp", import.meta.url).href]
+    mobile: [
+      new URL("./assets/scene-duchuan-outside-strip-side.svg", import.meta.url).href,
+      new URL("./assets/scene-duchuan-train-interior-empty.svg", import.meta.url).href
+    ],
+    desktop: [
+      new URL("./assets/scene-duchuan-outside-strip-side.svg", import.meta.url).href,
+      new URL("./assets/scene-duchuan-train-interior-empty.svg", import.meta.url).href
+    ]
   }
 };
 const preloadedSceneAssets = new Set();
@@ -258,7 +264,7 @@ const isSilentScene = computed(() => Boolean(getSilentSceneConfig(currentScene.v
 const visibleMessages = computed(() => {
   const displayMessages = messages.value.filter((message) => ["role", "scene", "user"].includes(message.type));
   if (isSilentScene.value) {
-    return displayMessages.filter((message) => message.type !== "user").slice(-2);
+    return displayMessages.filter((message) => message.type !== "user").slice(-1);
   }
   return displayMessages.slice(-2);
 });

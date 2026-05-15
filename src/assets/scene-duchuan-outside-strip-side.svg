@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6400 932" preserveAspectRatio="xMinYMid meet">
+  <defs>
+    <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#2b2d67"/>
+      <stop offset=".34" stop-color="#6b4c80"/>
+      <stop offset=".58" stop-color="#c67575"/>
+      <stop offset=".78" stop-color="#e69b62"/>
+      <stop offset="1" stop-color="#1b233c"/>
+    </linearGradient>
+    <linearGradient id="river" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#3f456d" stop-opacity=".72"/>
+      <stop offset=".42" stop-color="#222d49" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#08101d"/>
+    </linearGradient>
+    <linearGradient id="haze" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#fff0ca" stop-opacity=".02"/>
+      <stop offset=".5" stop-color="#ffe0a6" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#fff0ca" stop-opacity=".02"/>
+    </linearGradient>
+    <filter id="soft" x="-10%" y="-30%" width="120%" height="160%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <symbol id="blockA" viewBox="0 0 220 180">
+      <rect x="0" y="36" width="62" height="144" rx="3" fill="#202845"/>
+      <rect x="75" y="0" width="80" height="180" rx="3" fill="#18223c"/>
+      <rect x="168" y="56" width="52" height="124" rx="2" fill="#26304c"/>
+      <g fill="#ffd68b" opacity=".42">
+        <rect x="12" y="65" width="7" height="5"/><rect x="34" y="92" width="6" height="5"/><rect x="16" y="130" width="7" height="5"/>
+        <rect x="92" y="32" width="7" height="5"/><rect x="119" y="72" width="6" height="5"/><rect x="102" y="128" width="7" height="5"/>
+        <rect x="181" y="84" width="6" height="5"/><rect x="200" y="122" width="7" height="5"/>
+      </g>
+    </symbol>
+    <symbol id="blockB" viewBox="0 0 300 150">
+      <rect x="0" y="70" width="90" height="80" rx="4" fill="#171f38"/>
+      <rect x="104" y="20" width="76" height="130" rx="3" fill="#25304b"/>
+      <rect x="194" y="48" width="106" height="102" rx="3" fill="#1c2743"/>
+      <g fill="#ffe0a0" opacity=".34">
+        <rect x="20" y="95" width="9" height="5"/><rect x="56" y="123" width="8" height="5"/>
+        <rect x="121" y="52" width="7" height="5"/><rect x="148" y="88" width="8" height="5"/><rect x="132" y="122" width="7" height="5"/>
+        <rect x="220" y="77" width="9" height="5"/><rect x="256" y="106" width="8" height="5"/>
+      </g>
+    </symbol>
+    <symbol id="bridge" viewBox="0 0 520 120">
+      <path d="M0 96 C120 24 250 18 520 88" fill="none" stroke="#242b44" stroke-width="12" opacity=".88"/>
+      <path d="M22 98 H510" stroke="#151c30" stroke-width="10"/>
+      <g stroke="#303956" stroke-width="4" opacity=".72">
+        <path d="M78 72 v42"/><path d="M166 50 v64"/><path d="M256 42 v72"/><path d="M354 54 v60"/><path d="M446 74 v40"/>
+      </g>
+    </symbol>
+  </defs>
+
+  <rect width="6400" height="932" fill="url(#sky)"/>
+  <rect x="0" y="0" width="6400" height="932" fill="url(#haze)"/>
+
+  <!-- Side-on distant clouds, deliberately horizontal. -->
+  <g opacity=".32" fill="#4f416d" filter="url(#soft)">
+    <ellipse cx="440" cy="210" rx="270" ry="38"/>
+    <ellipse cx="1180" cy="190" rx="330" ry="42"/>
+    <ellipse cx="2160" cy="245" rx="360" ry="48"/>
+    <ellipse cx="3280" cy="205" rx="310" ry="40"/>
+    <ellipse cx="4540" cy="235" rx="380" ry="48"/>
+    <ellipse cx="5900" cy="200" rx="300" ry="40"/>
+  </g>
+  <g opacity=".34" fill="#ffb06b" filter="url(#soft)">
+    <ellipse cx="720" cy="390" rx="460" ry="30"/>
+    <ellipse cx="1970" cy="372" rx="520" ry="34"/>
+    <ellipse cx="3870" cy="382" rx="620" ry="35"/>
+    <ellipse cx="5480" cy="374" rx="430" ry="28"/>
+  </g>
+
+  <!-- Mid-distance side-on city band, placed high enough to be visible through tram windows. -->
+  <path d="M0 486 L0 448 L90 448 L90 426 L160 426 L160 462 L260 462 L260 410 L355 410 L355 478 L460 478 L460 436 L560 436 L560 456 L660 456 L660 404 L752 404 L752 482 L870 482 L870 444 L975 444 L975 420 L1065 420 L1065 486 L1180 486 L1180 438 L1280 438 L1280 462 L1395 462 L1395 414 L1490 414 L1490 484 L1608 484 L1608 446 L1710 446 L1710 424 L1810 424 L1810 486 L1930 486 L1930 440 L2044 440 L2044 412 L2140 412 L2140 482 L2255 482 L2255 450 L2370 450 L2370 430 L2480 430 L2480 486 L2610 486 L2610 442 L2710 442 L2710 416 L2820 416 L2820 480 L2940 480 L2940 452 L3055 452 L3055 424 L3168 424 L3168 486 L3290 486 L3290 438 L3410 438 L3410 410 L3510 410 L3510 482 L3620 482 L3620 448 L3738 448 L3738 426 L3850 426 L3850 486 L3980 486 L3980 444 L4090 444 L4090 418 L4208 418 L4208 480 L4330 480 L4330 450 L4440 450 L4440 428 L4562 428 L4562 486 L4685 486 L4685 438 L4805 438 L4805 414 L4910 414 L4910 482 L5035 482 L5035 448 L5150 448 L5150 424 L5264 424 L5264 486 L5385 486 L5385 442 L5500 442 L5500 410 L5610 410 L5610 480 L5735 480 L5735 450 L5848 450 L5848 426 L5960 426 L5960 486 L6080 486 L6080 438 L6185 438 L6185 420 L6290 420 L6290 486 L6400 486 L6400 520 L0 520 Z" fill="#222845" opacity=".56"/>
+  <g fill="#ffe0a0" opacity=".32">
+    <rect x="116" y="446" width="8" height="5"/><rect x="292" y="438" width="7" height="5"/><rect x="705" y="430" width="8" height="5"/>
+    <rect x="1012" y="448" width="7" height="5"/><rect x="1470" y="442" width="8" height="5"/><rect x="2075" y="438" width="7" height="5"/>
+    <rect x="2760" y="446" width="8" height="5"/><rect x="3370" y="434" width="7" height="5"/><rect x="4020" y="450" width="8" height="5"/>
+    <rect x="4700" y="438" width="7" height="5"/><rect x="5530" y="446" width="8" height="5"/><rect x="6180" y="440" width="7" height="5"/>
+  </g>
+  <path d="M0 510 C420 494 720 526 1120 508 C1560 488 1920 522 2360 506 C2860 488 3280 526 3760 508 C4180 492 4620 524 5060 506 C5520 490 5960 522 6400 508 L6400 548 L0 548 Z" fill="#202c4a" opacity=".38"/>
+
+  <!-- Far side-on skyline. -->
+  <path d="M0 576 L0 520 L80 520 L80 540 L152 540 L152 505 L248 505 L248 534 L330 534 L330 492 L430 492 L430 548 L540 548 L540 510 L650 510 L650 538 L740 538 L740 485 L845 485 L845 552 L940 552 L940 522 L1038 522 L1038 498 L1148 498 L1148 540 L1248 540 L1248 510 L1360 510 L1360 552 L1488 552 L1488 498 L1580 498 L1580 538 L1688 538 L1688 520 L1800 520 L1800 548 L1920 548 L1920 492 L2015 492 L2015 532 L2136 532 L2136 505 L2240 505 L2240 552 L2360 552 L2360 518 L2484 518 L2484 486 L2580 486 L2580 542 L2690 542 L2690 512 L2820 512 L2820 552 L2950 552 L2950 502 L3050 502 L3050 534 L3160 534 L3160 516 L3264 516 L3264 552 L3380 552 L3380 488 L3480 488 L3480 530 L3600 530 L3600 500 L3710 500 L3710 548 L3838 548 L3838 518 L3950 518 L3950 492 L4050 492 L4050 538 L4164 538 L4164 510 L4288 510 L4288 552 L4410 552 L4410 500 L4518 500 L4518 532 L4638 532 L4638 516 L4754 516 L4754 548 L4860 548 L4860 488 L4970 488 L4970 530 L5094 530 L5094 506 L5210 506 L5210 552 L5328 552 L5328 520 L5448 520 L5448 492 L5548 492 L5548 540 L5664 540 L5664 512 L5780 512 L5780 552 L5904 552 L5904 502 L6012 502 L6012 534 L6124 534 L6124 520 L6240 520 L6240 548 L6400 548 L6400 576 Z" fill="#1b243e" opacity=".92"/>
+
+  <use href="#blockA" x="120" y="405" width="220" height="180" opacity=".74"/>
+  <use href="#blockB" x="520" y="430" width="300" height="150" opacity=".62"/>
+  <use href="#bridge" x="980" y="520" width="520" height="120" opacity=".56"/>
+  <use href="#blockA" x="1660" y="400" width="240" height="196" opacity=".7"/>
+  <use href="#blockB" x="2240" y="424" width="320" height="160" opacity=".66"/>
+  <use href="#blockA" x="2900" y="410" width="230" height="188" opacity=".68"/>
+  <use href="#bridge" x="3440" y="524" width="520" height="120" opacity=".46"/>
+  <use href="#blockB" x="4200" y="418" width="310" height="155" opacity=".66"/>
+  <use href="#blockA" x="4920" y="408" width="240" height="196" opacity=".7"/>
+  <use href="#blockB" x="5520" y="430" width="300" height="150" opacity=".62"/>
+
+  <!-- River and reflections. -->
+  <rect x="0" y="602" width="6400" height="330" fill="url(#river)"/>
+  <g opacity=".32" fill="#ffc17d" filter="url(#soft)">
+    <rect x="84" y="650" width="170" height="6" rx="3"/>
+    <rect x="620" y="690" width="260" height="5" rx="3"/>
+    <rect x="1220" y="720" width="190" height="5" rx="3"/>
+    <rect x="1880" y="648" width="230" height="6" rx="3"/>
+    <rect x="2580" y="705" width="290" height="5" rx="3"/>
+    <rect x="3400" y="666" width="220" height="6" rx="3"/>
+    <rect x="4180" y="728" width="300" height="5" rx="3"/>
+    <rect x="5100" y="682" width="260" height="6" rx="3"/>
+    <rect x="5820" y="718" width="220" height="5" rx="3"/>
+  </g>
+  <g opacity=".22" fill="#fff0bb">
+    <rect x="360" y="594" width="8" height="70"/>
+    <rect x="980" y="588" width="7" height="86"/>
+    <rect x="1570" y="590" width="8" height="76"/>
+    <rect x="2380" y="586" width="7" height="86"/>
+    <rect x="3120" y="594" width="8" height="74"/>
+    <rect x="3920" y="590" width="7" height="88"/>
+    <rect x="4740" y="586" width="8" height="86"/>
+    <rect x="5580" y="592" width="7" height="78"/>
+  </g>
+  <rect x="0" y="586" width="6400" height="3" fill="#ffd39b" opacity=".12"/>
+  <rect x="0" y="850" width="6400" height="82" fill="#050713" opacity=".34"/>
+</svg>

@@ -942,7 +942,7 @@ input:focus-visible {
 }
 
 .app[data-scene="duchuan"] {
-  --duchuan-strip-ratio: 16.827;
+  --duchuan-strip-ratio: 6.867;
   --scene-bg:
     radial-gradient(circle at 52% 18%, rgba(255, 201, 132, 0.05), transparent 24%),
     linear-gradient(180deg, rgba(11, 10, 18, 0.9) 0%, rgba(9, 10, 18, 0.94) 100%);
@@ -957,12 +957,8 @@ input:focus-visible {
 }
 
 .app[data-scene="duchuan"] .foreground {
-  background:
-    linear-gradient(180deg, rgba(7, 6, 10, 0.94) 0%, rgba(10, 8, 10, 0.76) 7%, transparent 15%, transparent 78%, rgba(5, 4, 7, 0.56) 90%, rgba(2, 3, 6, 0.98) 100%),
-    linear-gradient(90deg, rgba(3, 4, 8, 0.84) 0 3.1%, transparent 3.4% 24.8%, rgba(7, 6, 8, 0.78) 26.3% 27.8%, transparent 28.2% 60.2%, rgba(7, 6, 8, 0.78) 61.6% 63.1%, transparent 63.6% 88.6%, rgba(5, 5, 8, 0.84) 90.5% 92.6%, transparent 93% 100%),
-    linear-gradient(180deg, transparent 0 33%, rgba(8, 7, 9, 0.56) 33.5% 35.2%, transparent 36% 60%, rgba(7, 6, 8, 0.5) 61.2% 62.6%, transparent 63.4% 100%),
-    linear-gradient(105deg, transparent 0 55%, rgba(255, 198, 112, 0.06) 61%, transparent 69%);
-  animation: train-sway 5.4s ease-in-out infinite;
+  background: url('./assets/scene-duchuan-train-interior-empty.svg') center / cover no-repeat;
+  animation: train-sway 8.6s ease-in-out infinite;
 }
 
 .app[data-scene="weiyang"] .visual-lamp {
@@ -1087,7 +1083,7 @@ input:focus-visible {
   inset: 0 auto 0 0;
   width: calc(100svh * var(--duchuan-strip-ratio) * 2);
   height: 100%;
-  background-image: url('./assets/scene-duchuan-city-strip-long.webp');
+  background-image: url('./assets/scene-duchuan-outside-strip-side.svg');
   background-repeat: repeat-x;
   filter: saturate(1.02) brightness(1.02) contrast(1.02);
   mix-blend-mode: normal;
@@ -1104,14 +1100,7 @@ input:focus-visible {
 }
 
 .app[data-scene="duchuan"] .visual-train-near {
-  inset: 0 auto 0 0;
-  opacity: 0.12;
-  background-size: calc(100svh * var(--duchuan-strip-ratio)) 40%;
-  background-position: 0 90%;
-  filter: blur(0.45px) saturate(1.08) brightness(1.04) contrast(1.06);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, transparent 66%, rgba(0, 0, 0, 0.1) 76%, #000 86%, #000 98%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, transparent 66%, rgba(0, 0, 0, 0.1) 76%, #000 86%, #000 98%, transparent 100%);
-  animation: train-city-near 72s linear infinite;
+  display: none;
 }
 
 .app[data-scene="duchuan"] .visual-train-sweep {
@@ -1151,10 +1140,11 @@ input:focus-visible {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 68% 7%, rgba(255, 199, 116, 0.36), transparent 5.8%),
-    radial-gradient(circle at 88% 12%, rgba(255, 190, 104, 0.22), transparent 4.4%),
-    linear-gradient(180deg, rgba(255, 184, 95, 0.06) 0%, transparent 24%);
-  opacity: 0.72;
+    radial-gradient(circle at 50% 8%, rgba(255, 199, 116, 0.26), transparent 7%),
+    radial-gradient(circle at 14% 12%, rgba(255, 190, 104, 0.12), transparent 5%),
+    radial-gradient(circle at 86% 12%, rgba(255, 190, 104, 0.12), transparent 5%),
+    linear-gradient(180deg, rgba(255, 184, 95, 0.04) 0%, transparent 24%);
+  opacity: 0.58;
   filter: blur(0.2px);
   mix-blend-mode: screen;
   animation: train-window-reflect 20s ease-in-out infinite;
@@ -1166,10 +1156,10 @@ input:focus-visible {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, transparent 64%, rgba(3, 4, 7, 0.24) 70%, rgba(1, 2, 5, 0.78) 100%),
-    radial-gradient(ellipse at 17% 92%, rgba(255, 185, 92, 0.12), transparent 18%),
+    linear-gradient(180deg, rgba(2, 3, 8, 0.18) 0%, transparent 18%, transparent 64%, rgba(3, 4, 7, 0.2) 72%, rgba(1, 2, 5, 0.82) 100%),
+    radial-gradient(ellipse at 16% 92%, rgba(255, 185, 92, 0.1), transparent 18%),
     radial-gradient(ellipse at 74% 87%, rgba(255, 187, 94, 0.08), transparent 22%);
-  opacity: 0.86;
+  opacity: 0.78;
   pointer-events: none;
 }
 
@@ -1285,10 +1275,10 @@ input:focus-visible {
 }
 
 @keyframes train-sway {
-  0%, 100% { transform: translate(0, 0) scale(1.005); filter: brightness(0.98) saturate(0.98); }
-  25% { transform: translate(0.5px, 1px) scale(1.006); filter: brightness(1.02) saturate(1.02); }
-  50% { transform: translate(0, 0.4px) scale(1.005); filter: brightness(1) saturate(1); }
-  75% { transform: translate(-0.5px, 1px) scale(1.006); filter: brightness(1.03) saturate(1.03); }
+  0%, 100% { transform: translate(0, 0) scale(1.002); filter: brightness(0.99) saturate(0.99); }
+  25% { transform: translate(0.24px, 0.48px) scale(1.003); filter: brightness(1.01) saturate(1.01); }
+  50% { transform: translate(0, 0.2px) scale(1.002); filter: brightness(1) saturate(1); }
+  75% { transform: translate(-0.24px, 0.48px) scale(1.003); filter: brightness(1.012) saturate(1.012); }
 }
 
 @keyframes train-joint {
@@ -1618,7 +1608,7 @@ input:focus-visible {
   }
 
   .app[data-scene="duchuan"] .visual-train-window {
-    background-image: url('./assets/scene-duchuan-city-strip-mobile.webp');
+    background-image: url('./assets/scene-duchuan-outside-strip-side.svg');
   }
 
   .app[data-scene="duchuan"] .visual-train-near,
