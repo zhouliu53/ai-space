@@ -35,11 +35,7 @@
         </button>
       </section>
 
-      <footer class="home-footer">
-        <span></span>
-        <span>{{ visitText }}</span>
-        <span></span>
-      </footer>
+      <footer class="home-footer" aria-hidden="true"></footer>
     </section>
 
     <section class="room-view" aria-label="沉浸场景">
@@ -110,7 +106,13 @@
         <p class="event-line" :class="{ visible: eventLine }">{{ eventLine }}</p>
         <div ref="logEl" class="message-log">
           <article v-for="message in visibleMessages" :key="message.id" class="bubble" :class="message.type">
-            {{ message.text }}
+            <span
+              v-for="segment in getMessageSegments(message.text)"
+              :key="`${message.id}-${segment.type}-${segment.text}`"
+              :class="`bubble-${segment.type}`"
+            >
+              {{ segment.text }}
+            </span>
           </article>
         </div>
       </section>
@@ -255,7 +257,7 @@ const currentScene = computed(() => scenes[currentSceneId.value]);
 const isSilentScene = computed(() => Boolean(getSilentSceneConfig(currentScene.value.id)));
 const visibleMessages = computed(() => {
   const roleMessages = messages.value.filter((message) => message.type !== "user");
-  return isSilentScene.value ? roleMessages.slice(-3) : roleMessages.slice(-2);
+  return isSilentScene.value ? roleMessages.slice(-2) : roleMessages.slice(-1);
 });
 const sceneVisualAttributes = computed(() => ({
   "data-cat-position": records.sceneState.fangxian?.catPosition || sceneRuntime.sceneStateDefaults.fangxian.catPosition,
@@ -265,7 +267,6 @@ const sceneVisualAttributes = computed(() => ({
   "data-train-light": trainLightState.value,
   "data-train-motion": isSilentSceneId(currentScene.value.id) ? trainMotionState.value : "moving"
 }));
-const visitText = computed(() => `来过 ${Math.max(1, records.visitCount)} 次`);
 const timeState = computed(() => {
   const hour = new Date(now.value).getHours();
   if (hour >= 4 && hour < 6) return { key: "dawn", label: "快天亮" };
@@ -777,6 +778,15 @@ function buildChatHistory() {
       content: message.text
     }))
     .filter((message) => message.content && message.content.length <= 240);
+}
+
+function getMessageSegments(text) {
+  const normalized = String(text || "").trim();
+  const match = normalized.match(/^（([^）]{1,36})）\s*([\s\S]*)$/);
+  if (!match) return [{ type: "speech", text: normalized }];
+  const segments = [{ type: "action", text: match[1] }];
+  if (match[2]?.trim()) segments.push({ type: "speech", text: match[2].trim() });
+  return segments;
 }
 
 function addMessage(text, type, options = {}) {

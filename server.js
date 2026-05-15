@@ -568,5 +568,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(port, "0.0.0.0", () => {
-  console.log(`Night Persona Space running on http://0.0.0.0:${port}`);
+  console.log(`此间 running on http://0.0.0.0:${port}`);
 });

@@ -2,7 +2,7 @@
   "name": "night-persona-space",
   "version": "0.1.0",
   "private": true,
-  "description": "Vue 3 + Vite H5 prototype for Night Persona Space.",
+  "description": "此间 H5 immersive companion space.",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",

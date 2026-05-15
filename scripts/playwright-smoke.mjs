@@ -26,8 +26,8 @@ await page.screenshot({ path: resolve(outputDir, "01-home.png"), fullPage: true 
 const homeCards = await page.locator(".scene-card").count();
 if (homeCards !== 4) throw new Error(`Expected 4 scene cards, got ${homeCards}`);
 
-if (!(await page.locator(".home-footer").isVisible())) {
-  throw new Error("Home footer is not visible");
+if (await page.getByText("来过", { exact: false }).count()) {
+  throw new Error("Home cover should not show visit count");
 }
 
 await page.locator('.scene-card[data-card="duchuan"]').click();
