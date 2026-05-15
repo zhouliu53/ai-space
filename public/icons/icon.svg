@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="此间">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#253148"/>
+      <stop offset="58%" stop-color="#101522"/>
+      <stop offset="100%" stop-color="#070914"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="150" y1="120" x2="360" y2="390">
+      <stop offset="0%" stop-color="#f0d18d"/>
+      <stop offset="100%" stop-color="#a87937"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="160" y1="140" x2="360" y2="360">
+      <stop offset="0%" stop-color="#9ac8dd"/>
+      <stop offset="100%" stop-color="#476f87"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <path d="M128 337c58-68 96-102 128-102s70 34 128 102" fill="none" stroke="#26334a" stroke-width="28" stroke-linecap="round"/>
+  <path d="M128 337c58-68 96-102 128-102s70 34 128 102" fill="none" stroke="url(#gold)" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="256" cy="224" r="76" fill="#9ac8dd" fill-opacity="0.13" stroke="url(#blue)" stroke-width="12"/>
+  <path d="M224 193h64M224 224h64M224 255h64" stroke="#f4ead2" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="128" cy="337" r="28" fill="#0a0d16" stroke="url(#gold)" stroke-width="10"/>
+  <circle cx="384" cy="337" r="28" fill="#0a0d16" stroke="url(#gold)" stroke-width="10"/>
+  <circle cx="256" cy="224" r="18" fill="#f0d18d"/>
+  <path d="M158 389h196" stroke="#f4ead2" stroke-opacity="0.42" stroke-width="10" stroke-linecap="round"/>
+</svg>
