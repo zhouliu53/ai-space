@@ -49,7 +49,7 @@ try {
   assert(foregroundImage.includes("scene-duchuan-train-interior-empty"), "duchuan foreground should use the empty perpendicular tram interior");
   assert(!foregroundImage.includes("scene-duchuan-train-foreground"), "duchuan foreground should not draw a visible user/passenger PNG");
   const outsideImage = await page.locator(".visual-train-far").evaluate((element) => getComputedStyle(element).backgroundImage);
-  assert(outsideImage.includes("scene-duchuan-outside-strip-side"), "duchuan exterior should use the side-on scrolling city strip");
+  assert(outsideImage.includes("scene-duchuan-outside-generated"), "duchuan exterior should use the generated side-on scrolling city strip");
 
   const entryText = await page.locator(".message-log").innerText();
   assert(entryText.includes("车门合上了"), "entry text should be local environmental text");

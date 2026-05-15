@@ -121,18 +121,37 @@
         v-if="!isSilentScene"
         class="composer"
         :class="{ hidden: !roomUiVisible }"
-        @submit.prevent="sendMessage"
-        @pointerdown.stop="touchActivity('ui')"
+        @submit.prevent="sendMessage({ preserveFocus: true })"
+        @pointerdown.stop="onComposerPointerDown"
+        @pointerup.stop="onComposerPointerUp"
       >
         <input
+          ref="composerInputEl"
           v-model.trim="inputText"
-          :disabled="isReplying"
           :placeholder="currentScene.placeholder"
+          :aria-readonly="isReplying ? 'true' : 'false'"
+          autocomplete="off"
+          enterkeyhint="send"
           maxlength="120"
+          @beforeinput="onComposerBeforeInput"
+          @keydown="onComposerKeyDown"
+          @paste="onComposerEditEvent"
+          @drop="onComposerEditEvent"
+          @input="onComposerInput"
           @focus="onComposerFocus"
           @blur="onComposerBlur"
         />
-        <button type="submit" aria-label="发送" :disabled="isReplying || !inputText">
+        <button
+          type="submit"
+          aria-label="发送"
+          tabindex="-1"
+          :aria-disabled="isReplying || !inputText"
+          @mousedown.prevent
+          @touchstart.stop.prevent="onComposerSubmitTouchStart"
+          @touchend.stop.prevent="onComposerSubmitTouchEnd"
+          @touchcancel.stop.prevent="onComposerSubmitTouchCancel"
+          @click.prevent="onComposerSubmitClick"
+        >
           {{ isReplying ? "…" : "↗" }}
         </button>
       </form>
@@ -191,12 +210,12 @@ const sceneAssetUrls = {
   ],
   duchuan: {
     mobile: [
-      new URL("./assets/scene-duchuan-outside-strip-side.svg", import.meta.url).href,
-      new URL("./assets/scene-duchuan-train-interior-empty.svg", import.meta.url).href
+      new URL("./assets/scene-duchuan-outside-generated.webp", import.meta.url).href,
+      new URL("./assets/scene-duchuan-train-interior-empty.webp", import.meta.url).href
     ],
     desktop: [
-      new URL("./assets/scene-duchuan-outside-strip-side.svg", import.meta.url).href,
-      new URL("./assets/scene-duchuan-train-interior-empty.svg", import.meta.url).href
+      new URL("./assets/scene-duchuan-outside-generated.webp", import.meta.url).href,
+      new URL("./assets/scene-duchuan-train-interior-empty.webp", import.meta.url).href
     ]
   }
 };
@@ -217,6 +236,7 @@ const spaceTransition = ref("idle");
 const pendingSceneId = ref("");
 const soundPanelVisible = ref(false);
 const logEl = ref(null);
+const composerInputEl = ref(null);
 const enteredAt = ref(Date.now());
 const lastUserActivity = ref(Date.now());
 const lastUiActivity = ref(Date.now());
@@ -249,6 +269,9 @@ let visualResetTimer = 0;
 let silentFlowTimer = 0;
 let audio = null;
 let roomSession = 0;
+let composerSubmitPointerId = null;
+let composerSubmitTouchActive = false;
+let lastComposerControlSubmitAt = 0;
 const silentFlowState = {
   phase: "between",
   nextStationAt: 0,
@@ -709,12 +732,14 @@ function leaveScene() {
   }, 1900);
 }
 
-function sendMessage() {
+function sendMessage(options = {}) {
   if (isSilentScene.value || !inputText.value || isReplying.value || view.value !== "room") return;
   const userText = inputText.value;
   const sceneSnapshot = currentScene.value;
   const sessionSnapshot = roomSession;
+  const shouldPreserveFocus = options.preserveFocus !== false && isComposerInputActive();
   inputText.value = "";
+  if (options.preserveFocus !== false) focusComposerInput({ force: !shouldPreserveFocus });
   addMessage(userText, "user");
   touchActivity("user");
   isReplying.value = true;
@@ -725,6 +750,7 @@ function sendMessage() {
       addMessage(reply, "role");
       isReplying.value = false;
       touchActivity("system");
+      restoreComposerAfterReply(shouldPreserveFocus);
     }
   }, delay);
 }
@@ -834,6 +860,66 @@ function touchActivity(source = "system") {
   }
 }
 
+function onComposerPointerDown(event) {
+  touchActivity("ui");
+  const submitButton = getComposerSubmitButton(event);
+  composerSubmitPointerId = submitButton ? event.pointerId : null;
+  if (submitButton) {
+    keepComposerInputSession();
+    event.preventDefault();
+  }
+}
+
+function onComposerPointerUp(event) {
+  touchActivity("ui");
+  if (Date.now() - lastComposerControlSubmitAt < 500) {
+    composerSubmitPointerId = null;
+    return;
+  }
+  const submitButton = getComposerSubmitButton(event);
+  const shouldSubmit = submitButton && composerSubmitPointerId === event.pointerId;
+  composerSubmitPointerId = null;
+  if (!shouldSubmit) return;
+  event.preventDefault();
+  submitFromComposerControl();
+}
+
+function onComposerSubmitTouchStart() {
+  touchActivity("ui");
+  composerSubmitTouchActive = true;
+  keepComposerInputSession();
+}
+
+function onComposerSubmitTouchEnd() {
+  touchActivity("ui");
+  if (!composerSubmitTouchActive) return;
+  composerSubmitTouchActive = false;
+  if (Date.now() - lastComposerControlSubmitAt < 500) return;
+  submitFromComposerControl();
+}
+
+function onComposerSubmitTouchCancel() {
+  composerSubmitTouchActive = false;
+}
+
+function onComposerSubmitClick() {
+  if (Date.now() - lastComposerControlSubmitAt < 500) return;
+  submitFromComposerControl();
+}
+
+function submitFromComposerControl() {
+  lastComposerControlSubmitAt = Date.now();
+  keepComposerInputSession();
+  sendMessage({ preserveFocus: true });
+  keepComposerInputSession();
+}
+
+function getComposerSubmitButton(event) {
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) return null;
+  return target.closest('button[type="submit"]');
+}
+
 function showRoomUi() {
   touchActivity("ui");
 }
@@ -906,6 +992,82 @@ function onComposerFocus() {
 
 function onComposerBlur() {
   composerFocused.value = false;
+}
+
+function onComposerBeforeInput(event) {
+  if (!isReplying.value) return;
+  event.preventDefault();
+  keepComposerInputSession();
+}
+
+function onComposerKeyDown(event) {
+  if (!isReplying.value) return;
+  const key = event.key || "";
+  const shortcut = key.toLowerCase();
+  const editsText =
+    key.length === 1 ||
+    ["Backspace", "Delete", "Enter"].includes(key) ||
+    ((event.ctrlKey || event.metaKey) && ["v", "x", "z", "y"].includes(shortcut));
+  if (!editsText) return;
+  event.preventDefault();
+  keepComposerInputSession();
+}
+
+function onComposerEditEvent(event) {
+  if (!isReplying.value) return;
+  event.preventDefault();
+  keepComposerInputSession();
+}
+
+function onComposerInput() {
+  if (!isReplying.value) return;
+  inputText.value = "";
+  keepComposerInputSession();
+}
+
+function isComposerInputActive() {
+  return typeof document !== "undefined" && document.activeElement === composerInputEl.value;
+}
+
+function keepComposerInputSession() {
+  const element = composerInputEl.value;
+  if (!element || isComposerInputActive()) return;
+  try {
+    element.focus({ preventScroll: true });
+  } catch {
+    element.focus();
+  }
+  composerFocused.value = isComposerInputActive();
+}
+
+function restoreComposerAfterReply(shouldRestore) {
+  if (!shouldRestore) return;
+  const forceFocus = !isMobilePerfViewport();
+  focusComposerInput({ force: forceFocus, moveCaret: forceFocus });
+  if (forceFocus) {
+    window.setTimeout(() => focusComposerInput({ force: true, moveCaret: true }), 32);
+  }
+}
+
+function focusComposerInput(options = {}) {
+  const { force = true, moveCaret = true } = options;
+  nextTick(() => {
+    if (view.value !== "room" || isSilentScene.value || isLeaving.value) return;
+    const element = composerInputEl.value;
+    if (!element) return;
+    if (!isComposerInputActive() && force) {
+      try {
+        element.focus({ preventScroll: true });
+      } catch {
+        element.focus();
+      }
+    }
+    if (moveCaret && isComposerInputActive() && typeof element.setSelectionRange === "function") {
+      const end = element.value.length;
+      element.setSelectionRange(end, end);
+    }
+    composerFocused.value = isComposerInputActive();
+  });
 }
 
 function checkSilence() {

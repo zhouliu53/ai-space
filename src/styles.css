@@ -49,6 +49,11 @@ input:disabled {
   opacity: 0.58;
 }
 
+button[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.58;
+}
+
 .app {
   position: relative;
   width: min(100vw, 430px);
@@ -942,7 +947,7 @@ input:focus-visible {
 }
 
 .app[data-scene="duchuan"] {
-  --duchuan-strip-ratio: 6.867;
+  --duchuan-strip-ratio: 2.5;
   --scene-bg:
     radial-gradient(circle at 52% 18%, rgba(255, 201, 132, 0.05), transparent 24%),
     linear-gradient(180deg, rgba(11, 10, 18, 0.9) 0%, rgba(9, 10, 18, 0.94) 100%);
@@ -957,7 +962,7 @@ input:focus-visible {
 }
 
 .app[data-scene="duchuan"] .foreground {
-  background: url('./assets/scene-duchuan-train-interior-empty.svg') center / cover no-repeat;
+  background: url('./assets/scene-duchuan-train-interior-empty.webp') center / cover no-repeat;
   animation: train-sway 8.6s ease-in-out infinite;
 }
 
@@ -1083,7 +1088,7 @@ input:focus-visible {
   inset: 0 auto 0 0;
   width: calc(100svh * var(--duchuan-strip-ratio) * 2);
   height: 100%;
-  background-image: url('./assets/scene-duchuan-outside-strip-side.svg');
+  background-image: url('./assets/scene-duchuan-outside-generated.webp');
   background-repeat: repeat-x;
   filter: saturate(1.02) brightness(1.02) contrast(1.02);
   mix-blend-mode: normal;
@@ -1229,34 +1234,37 @@ input:focus-visible {
 }
 
 .app[data-scene="duchuan"] .dialogue-zone {
-  padding-top: min(30svh, 250px);
+  padding-top: min(50svh, 430px);
+  gap: 0;
 }
 
 .app[data-scene="duchuan"] .ambient-line {
   width: min(58%, 260px);
   color: rgba(255, 219, 170, 0.34);
+  display: none;
 }
 
 .app[data-scene="duchuan"] .event-line {
   color: rgba(255, 226, 184, 0.48);
+  display: none;
 }
 
 .app[data-scene="duchuan"] .bubble {
-  max-width: min(70%, 310px);
-  color: rgba(255, 231, 202, 0.82);
+  max-width: min(64%, 270px);
+  color: rgba(255, 231, 202, 0.78);
   white-space: pre-line;
 }
 
 .app[data-scene="duchuan"] .bubble.scene {
-  font-size: 14px;
-  line-height: 1.96;
-  color: rgba(255, 226, 194, 0.84);
-  opacity: 0.9;
+  font-size: 13px;
+  line-height: 1.92;
+  color: rgba(255, 226, 194, 0.78);
+  opacity: 0.82;
 }
 
 .app[data-scene="duchuan"] .message-log {
-  max-height: 32svh;
-  gap: 12px;
+  max-height: 18svh;
+  gap: 0;
 }
 
 @keyframes rain {
@@ -1608,7 +1616,7 @@ input:focus-visible {
   }
 
   .app[data-scene="duchuan"] .visual-train-window {
-    background-image: url('./assets/scene-duchuan-outside-strip-side.svg');
+    background-image: url('./assets/scene-duchuan-outside-generated.webp');
   }
 
   .app[data-scene="duchuan"] .visual-train-near,
