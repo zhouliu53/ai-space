@@ -210,11 +210,11 @@ const sceneAssetUrls = {
   ],
   duchuan: {
     mobile: [
-      new URL("./assets/scene-duchuan-outside-strip-side.svg", import.meta.url).href,
+      new URL("./assets/scene-duchuan-outside-generated.png", import.meta.url).href,
       new URL("./assets/scene-duchuan-train-interior-empty.png", import.meta.url).href
     ],
     desktop: [
-      new URL("./assets/scene-duchuan-outside-strip-side.svg", import.meta.url).href,
+      new URL("./assets/scene-duchuan-outside-generated.png", import.meta.url).href,
       new URL("./assets/scene-duchuan-train-interior-empty.png", import.meta.url).href
     ]
   }

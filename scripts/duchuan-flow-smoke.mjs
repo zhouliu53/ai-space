@@ -50,7 +50,8 @@ try {
   assert(!foregroundImage.includes(".svg"), "duchuan foreground should not fall back to the simplified SVG tram interior");
   assert(!foregroundImage.includes("scene-duchuan-train-foreground"), "duchuan foreground should not draw a visible user/passenger PNG");
   const outsideImage = await page.locator(".visual-train-far").evaluate((element) => getComputedStyle(element).backgroundImage);
-  assert(outsideImage.includes("scene-duchuan-outside-strip-side"), "duchuan exterior should use the side-on scrolling city strip");
+  assert(outsideImage.includes("scene-duchuan-outside-generated") && outsideImage.includes(".png"), "duchuan exterior should use the generated PNG city view");
+  assert(!outsideImage.includes(".svg"), "duchuan exterior should not fall back to the simplified SVG city strip");
 
   const entryText = await page.locator(".message-log").innerText();
   assert(entryText.includes("车门合上了"), "entry text should be local environmental text");
