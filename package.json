@@ -15,6 +15,7 @@
     "test:audio": "node scripts/audio-smoke.mjs",
     "test:ui": "node scripts/playwright-smoke.mjs",
     "test:duchuan": "node scripts/duchuan-flow-smoke.mjs",
+    "test:share": "node scripts/share-smoke.mjs",
     "test:perf": "node scripts/performance-smoke.mjs"
   },
   "dependencies": {

@@ -301,6 +301,10 @@ function emptyFeedbackStore() {
       viewStayMs: {},
       sceneEntries: {},
       sceneStayMs: {},
+      shareClicks: {},
+      shareSuccesses: {},
+      shareCopies: {},
+      shareOpens: {},
       daily: {}
     }
   };
@@ -321,6 +325,10 @@ function sanitizeFeedbackStore(value) {
       viewStayMs: stats.viewStayMs && typeof stats.viewStayMs === "object" ? stats.viewStayMs : {},
       sceneEntries: stats.sceneEntries && typeof stats.sceneEntries === "object" ? stats.sceneEntries : {},
       sceneStayMs: stats.sceneStayMs && typeof stats.sceneStayMs === "object" ? stats.sceneStayMs : {},
+      shareClicks: stats.shareClicks && typeof stats.shareClicks === "object" ? stats.shareClicks : {},
+      shareSuccesses: stats.shareSuccesses && typeof stats.shareSuccesses === "object" ? stats.shareSuccesses : {},
+      shareCopies: stats.shareCopies && typeof stats.shareCopies === "object" ? stats.shareCopies : {},
+      shareOpens: stats.shareOpens && typeof stats.shareOpens === "object" ? stats.shareOpens : {},
       daily: stats.daily && typeof stats.daily === "object" ? stats.daily : fallback.stats.daily
     }
   };
@@ -361,9 +369,23 @@ function ensureDailyStats(store, key = todayKey()) {
       feedbackCount: 0,
       stayMs: 0,
       sceneEntries: {},
-      sceneStayMs: {}
+      sceneStayMs: {},
+      shareClicks: {},
+      shareSuccesses: {},
+      shareCopies: {},
+      shareOpens: {}
     };
   }
+  const day = store.stats.daily[key];
+  day.appOpens = Number(day.appOpens) || 0;
+  day.feedbackCount = Number(day.feedbackCount) || 0;
+  day.stayMs = Number(day.stayMs) || 0;
+  day.sceneEntries = day.sceneEntries && typeof day.sceneEntries === "object" ? day.sceneEntries : {};
+  day.sceneStayMs = day.sceneStayMs && typeof day.sceneStayMs === "object" ? day.sceneStayMs : {};
+  day.shareClicks = day.shareClicks && typeof day.shareClicks === "object" ? day.shareClicks : {};
+  day.shareSuccesses = day.shareSuccesses && typeof day.shareSuccesses === "object" ? day.shareSuccesses : {};
+  day.shareCopies = day.shareCopies && typeof day.shareCopies === "object" ? day.shareCopies : {};
+  day.shareOpens = day.shareOpens && typeof day.shareOpens === "object" ? day.shareOpens : {};
   return store.stats.daily[key];
 }
 
@@ -496,6 +518,22 @@ async function handleAnalyticsEvent(req, res) {
       incrementCounter(store.stats.sceneEntries, sceneId);
       incrementCounter(day.sceneEntries, sceneId);
     }
+    if (type === "share_click") {
+      incrementCounter(store.stats.shareClicks, sceneId || "unknown");
+      incrementCounter(day.shareClicks, sceneId || "unknown");
+    }
+    if (type === "share_success") {
+      incrementCounter(store.stats.shareSuccesses, sceneId || "unknown");
+      incrementCounter(day.shareSuccesses, sceneId || "unknown");
+    }
+    if (type === "share_copy") {
+      incrementCounter(store.stats.shareCopies, sceneId || "unknown");
+      incrementCounter(day.shareCopies, sceneId || "unknown");
+    }
+    if (type === "share_open") {
+      incrementCounter(store.stats.shareOpens, sceneId || "unknown");
+      incrementCounter(day.shareOpens, sceneId || "unknown");
+    }
     if (type === "stay_delta" && durationMs > 0) {
       store.stats.totalStayMs += durationMs;
       day.stayMs += durationMs;
@@ -511,6 +549,7 @@ async function handleAnalyticsEvent(req, res) {
       view: viewName,
       durationMs,
       reason: normalizeId(body.reason, 40),
+      source: normalizeId(body.source, 40),
       clientId: normalizeId(body.clientId, 80),
       sessionId: normalizeId(body.sessionId, 80)
     });
@@ -585,7 +624,7 @@ function renderAdminPage() {
     button, input { font: inherit; }
     button { border: 1px solid rgba(232,191,116,.28); color: rgba(248,246,235,.9); background: rgba(232,191,116,.1); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
     input { width: min(360px, 100%); border: 1px solid rgba(255,255,255,.14); color: inherit; background: rgba(5,7,14,.62); border-radius: 10px; padding: 10px 12px; }
-    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
     .card, .panel { border: 1px solid rgba(255,255,255,.1); background: rgba(8,11,20,.62); border-radius: 8px; box-shadow: 0 18px 50px rgba(0,0,0,.28); }
     .card { padding: 16px; min-height: 102px; }
     .card strong { display: block; margin-top: 8px; font-size: 25px; font-variant-numeric: tabular-nums; }
@@ -600,7 +639,7 @@ function renderAdminPage() {
     .token { display: none; gap: 8px; align-items: center; margin: 12px 0; }
     .locked .token { display: flex; }
     .warn { color: rgba(232,191,116,.82); }
-    @media (max-width: 760px) { main { width: min(100vw - 20px, 560px); padding-top: 18px; } header { display: block; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } th:nth-child(4), td:nth-child(4) { display: none; } }
+    @media (max-width: 760px) { main { width: min(100vw - 20px, 560px); padding-top: 18px; } header { display: block; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } th:nth-child(5), td:nth-child(5), th:nth-child(7), td:nth-child(7) { display: none; } }
   </style>
 </head>
 <body>
@@ -620,7 +659,7 @@ function renderAdminPage() {
     <section class="panel">
       <h2>场景统计</h2>
       <table>
-        <thead><tr><th>场景</th><th>进入次数</th><th>停留时间</th><th>平均停留</th></tr></thead>
+        <thead><tr><th>场景</th><th>进入次数</th><th>分享点击</th><th>分享成功</th><th>分享访问</th><th>停留时间</th><th>平均停留</th></tr></thead>
         <tbody id="sceneRows"></tbody>
       </table>
     </section>
@@ -651,6 +690,9 @@ function renderAdminPage() {
       if (minutes < 60) return minutes + " 分钟";
       return (minutes / 60).toFixed(1) + " 小时";
     }
+    function sumCounters(value) {
+      return Object.values(value || {}).reduce((sum, item) => sum + (Number(item) || 0), 0);
+    }
     function escapeHtml(value) {
       return String(value || "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
     }
@@ -675,15 +717,26 @@ function renderAdminPage() {
         ["总打开", stats.appOpens || 0],
         ["今日打开", todayStats.appOpens || 0],
         ["总停留", fmtDuration(stats.totalStayMs)],
-        ["反馈数", (data.feedbacks || []).length]
+        ["反馈数", (data.feedbacks || []).length],
+        ["分享点击", sumCounters(stats.shareClicks)],
+        ["分享访问", sumCounters(stats.shareOpens)]
       ].map((item) => "<div class='card'><span class='muted'>" + item[0] + "</span><strong>" + item[1] + "</strong></div>").join("");
-      const scenes = new Set([...Object.keys(stats.sceneEntries || {}), ...Object.keys(stats.sceneStayMs || {})]);
+      const scenes = new Set([
+        ...Object.keys(stats.sceneEntries || {}),
+        ...Object.keys(stats.sceneStayMs || {}),
+        ...Object.keys(stats.shareClicks || {}),
+        ...Object.keys(stats.shareSuccesses || {}),
+        ...Object.keys(stats.shareOpens || {})
+      ]);
       document.getElementById("sceneRows").innerHTML = [...scenes].map((id) => {
         const entries = Number((stats.sceneEntries || {})[id]) || 0;
         const stay = Number((stats.sceneStayMs || {})[id]) || 0;
+        const shareClicks = Number((stats.shareClicks || {})[id]) || 0;
+        const shareSuccesses = Number((stats.shareSuccesses || {})[id]) || 0;
+        const shareOpens = Number((stats.shareOpens || {})[id]) || 0;
         const avg = entries ? stay / entries : 0;
-        return "<tr><td>" + (sceneNames[id] || id) + "</td><td>" + entries + "</td><td>" + fmtDuration(stay) + "</td><td>" + fmtDuration(avg) + "</td></tr>";
-      }).join("") || "<tr><td colspan='4' class='muted'>暂无场景数据</td></tr>";
+        return "<tr><td>" + (sceneNames[id] || id) + "</td><td>" + entries + "</td><td>" + shareClicks + "</td><td>" + shareSuccesses + "</td><td>" + shareOpens + "</td><td>" + fmtDuration(stay) + "</td><td>" + fmtDuration(avg) + "</td></tr>";
+      }).join("") || "<tr><td colspan='7' class='muted'>暂无场景数据</td></tr>";
       document.getElementById("feedbackList").innerHTML = (data.feedbacks || []).map((item) => {
         return "<article><div class='muted'>" + fmtTime(item.time) + " · " + (sceneNames[item.sceneId] || item.sceneId || "首页") + (item.contact ? " · 联系：" + escapeHtml(item.contact) : "") + "</div><p>" + escapeHtml(item.content) + "</p></article>";
       }).join("") || "<div class='muted'>暂无反馈</div>";

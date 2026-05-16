@@ -21,7 +21,7 @@
           v-for="scene in sceneList"
           :key="scene.id"
           class="scene-card"
-          :class="{ entering: pendingSceneId === scene.id }"
+          :class="{ entering: pendingSceneId === scene.id, 'share-target': sharedSceneId === scene.id }"
           type="button"
           :data-card="scene.id"
           @click="enterScene(scene.id)"
@@ -32,6 +32,17 @@
             <em>{{ scene.place }}</em>
             <small>{{ scene.homeLines[0] }}</small>
           </span>
+        </button>
+        <button
+          v-for="scene in sceneList"
+          :key="`share-${scene.id}`"
+          class="home-share-button"
+          type="button"
+          :data-card="scene.id"
+          :aria-label="`分享${scene.name}`"
+          @click.stop="openShare(scene.id, 'home')"
+        >
+          ↗
         </button>
       </section>
 
@@ -74,6 +85,16 @@
         @click="leaveScene"
       >
         ‹
+      </button>
+
+      <button
+        class="icon-button room-fab share-fab"
+        :class="{ hidden: !roomUiVisible }"
+        type="button"
+        aria-label="分享这个场景"
+        @click="openShare(currentScene.id, 'room')"
+      >
+        ↗
       </button>
 
       <button
@@ -158,6 +179,36 @@
         >
           {{ isReplying ? "…" : "↗" }}
         </button>
+      </form>
+    </section>
+
+    <section v-if="shareOpen" class="share-overlay" aria-label="分享邀请卡" @click.self="closeShare">
+      <form class="share-dialog" @submit.prevent="shareGeneratedCard">
+        <header>
+          <h2>邀请卡</h2>
+          <button type="button" aria-label="关闭分享" @click="closeShare">×</button>
+        </header>
+        <div class="share-preview" :class="{ loading: shareBusy && !shareImageUrl }">
+          <img v-if="shareImageUrl" :src="shareImageUrl" alt="场景邀请卡预览" />
+          <span v-else>生成中</span>
+        </div>
+        <p class="share-copy">{{ shareInviteText }}</p>
+        <p class="share-link">{{ shareLink }}</p>
+        <p class="share-status" :class="{ visible: shareStatus }">{{ shareStatus }}</p>
+        <div class="share-actions">
+          <a
+            :class="{ disabled: !shareImageUrl }"
+            :href="shareImageUrl || undefined"
+            :download="shareDownloadName"
+            @click="handleShareImageDownload"
+          >
+            保存图片
+          </a>
+          <button type="button" @click="copyShareLink">复制链接</button>
+          <button type="submit" :disabled="shareBusy">
+            {{ nativeShareAvailable ? "分享" : "复制链接" }}
+          </button>
+        </div>
       </form>
     </section>
 
@@ -251,13 +302,29 @@ const sceneAssetUrls = {
     ]
   }
 };
+const shareCardImageUrls = {
+  weiyang: [new URL("./assets/scene-weiyang-library.webp", import.meta.url).href],
+  boming: [new URL("./assets/scene-boming-railing.webp", import.meta.url).href],
+  fangxian: [new URL("./assets/scene-fangxian-storefront-cat-under-lamp.webp", import.meta.url).href],
+  duchuan: [
+    new URL("./assets/scene-duchuan-outside-generated.png", import.meta.url).href,
+    new URL("./assets/scene-duchuan-train-interior-empty-soft.png", import.meta.url).href
+  ]
+};
+const shareInviteLines = {
+  weiyang: "我在「未央」听了一会儿雨，要不要也来坐坐？",
+  boming: "我在「薄明」吹了一阵夜风，要不要也上来站会儿？",
+  fangxian: "我在「方闲」的便利店门口停了一会儿，要不要也来买点夜色？",
+  duchuan: "我在「渡川」坐了一程夜电车，要不要也来看看窗外？"
+};
 const preloadedSceneAssets = new Set();
 const preloadingSceneAssets = new Map();
 
+const initialShareContext = getInitialShareContext();
 const sceneList = Object.values(scenes);
 const records = reactive(loadRecords());
 const view = ref("home");
-const currentSceneId = ref(records.favoriteCharacter || sceneRuntime.defaultSceneId);
+const currentSceneId = ref(initialShareContext.sceneId || records.favoriteCharacter || sceneRuntime.defaultSceneId);
 const inputText = ref("");
 const messages = ref([]);
 const ambientLine = ref("");
@@ -287,6 +354,13 @@ const feedbackContact = ref("");
 const feedbackStatus = ref("");
 const feedbackSubmitting = ref(false);
 const feedbackInputEl = ref(null);
+const sharedSceneId = ref(initialShareContext.sceneId);
+const shareOpen = ref(false);
+const shareSceneId = ref(initialShareContext.sceneId || sceneRuntime.defaultSceneId);
+const shareImageUrl = ref("");
+const shareStatus = ref("");
+const shareBusy = ref(false);
+const nativeShareAvailable = ref(false);
 const lampState = ref("normal");
 const doorLightState = ref("normal");
 const trainLightState = ref("normal");
@@ -314,6 +388,8 @@ let analyticsTimer = 0;
 let analyticsClientId = "";
 let analyticsSessionId = "";
 let analyticsStayAnchor = Date.now();
+let shareImageBlob = null;
+let shareFile = null;
 const silentFlowState = {
   phase: "between",
   nextStationAt: 0,
@@ -325,6 +401,10 @@ const recentSceneEvents = ref([]);
 const ambientEventState = reactive({});
 
 const currentScene = computed(() => scenes[currentSceneId.value]);
+const shareScene = computed(() => scenes[shareSceneId.value] || currentScene.value);
+const shareInviteText = computed(() => getShareInviteText(shareScene.value.id));
+const shareLink = computed(() => buildShareLink(shareScene.value.id));
+const shareDownloadName = computed(() => `cijian-${shareScene.value.id}.png`);
 const isSilentScene = computed(() => Boolean(getSilentSceneConfig(currentScene.value.id)));
 const visibleMessages = computed(() => {
   const displayMessages = messages.value.filter((message) => ["role", "scene", "user"].includes(message.type));
@@ -657,6 +737,7 @@ function buildSceneStateForRequest(sceneId) {
 
 async function enterScene(sceneId) {
   if (view.value !== "home" || spaceTransition.value !== "idle" || pendingSceneId.value) return;
+  if (sharedSceneId.value === sceneId) sharedSceneId.value = "";
   reportStayDelta("enter_scene");
   sendAnalyticsEvent("scene_enter", { sceneId, view: "room" });
   window.clearTimeout(transitionTimer);
@@ -888,6 +969,7 @@ function addEvent(text) {
 }
 
 function openFeedback() {
+  if (shareOpen.value) closeShare();
   feedbackOpen.value = true;
   feedbackStatus.value = "";
   nextTick(() => {
@@ -899,6 +981,287 @@ function closeFeedback() {
   if (feedbackSubmitting.value) return;
   feedbackOpen.value = false;
   feedbackStatus.value = "";
+}
+
+function getInitialShareContext() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      sceneId: resolveSceneId(params.get("scene")),
+      source: params.get("source") === "share" ? "share" : ""
+    };
+  } catch {
+    return { sceneId: "", source: "" };
+  }
+}
+
+function resolveSceneId(value) {
+  const sceneId = String(value || "").trim();
+  return scenes[sceneId] ? sceneId : "";
+}
+
+function getShareInviteText(sceneId) {
+  return shareInviteLines[sceneId] || "我在「此间」待了一会儿，要不要也来坐坐？";
+}
+
+function buildShareLink(sceneId) {
+  try {
+    const url = new URL(window.location.href);
+    url.pathname = "/";
+    url.hash = "";
+    url.search = "";
+    url.searchParams.set("scene", resolveSceneId(sceneId) || sceneRuntime.defaultSceneId);
+    url.searchParams.set("source", "share");
+    return url.toString();
+  } catch {
+    return "/";
+  }
+}
+
+function openShare(sceneId, source = "home") {
+  const resolvedSceneId = resolveSceneId(sceneId) || currentScene.value.id;
+  if (feedbackOpen.value) closeFeedback();
+  shareSceneId.value = resolvedSceneId;
+  shareOpen.value = true;
+  shareStatus.value = "";
+  nativeShareAvailable.value = typeof navigator.share === "function";
+  sendAnalyticsEvent("share_click", { sceneId: resolvedSceneId, reason: source });
+  ensureShareCard().catch(() => {
+    shareStatus.value = "邀请卡生成失败，可以先复制链接。";
+  });
+}
+
+function closeShare() {
+  if (shareBusy.value) return;
+  shareOpen.value = false;
+  shareStatus.value = "";
+  resetShareImage();
+}
+
+function resetShareImage() {
+  if (shareImageUrl.value) URL.revokeObjectURL(shareImageUrl.value);
+  shareImageUrl.value = "";
+  shareImageBlob = null;
+  shareFile = null;
+}
+
+async function ensureShareCard() {
+  if (shareImageBlob && shareImageUrl.value) return;
+  const scene = shareScene.value;
+  shareBusy.value = true;
+  try {
+    const blob = await renderShareCard(scene);
+    resetShareImage();
+    shareImageBlob = blob;
+    shareFile = typeof File === "function" ? new File([blob], `cijian-${scene.id}.png`, { type: "image/png" }) : null;
+    shareImageUrl.value = URL.createObjectURL(blob);
+  } finally {
+    shareBusy.value = false;
+  }
+}
+
+async function renderShareCard(scene) {
+  const width = 1080;
+  const height = 1440;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("canvas_unavailable");
+
+  context.fillStyle = "#070914";
+  context.fillRect(0, 0, width, height);
+  const imageUrls = shareCardImageUrls[scene.id] || [];
+  for (const url of imageUrls) {
+    const image = await loadShareImage(url);
+    drawImageCover(context, image, 0, 0, width, height);
+  }
+
+  const topShade = context.createLinearGradient(0, 0, 0, height);
+  topShade.addColorStop(0, "rgba(5, 7, 14, 0.16)");
+  topShade.addColorStop(0.48, "rgba(5, 7, 14, 0.12)");
+  topShade.addColorStop(0.78, "rgba(5, 7, 14, 0.64)");
+  topShade.addColorStop(1, "rgba(5, 7, 14, 0.9)");
+  context.fillStyle = topShade;
+  context.fillRect(0, 0, width, height);
+
+  context.fillStyle = "rgba(248, 246, 235, 0.9)";
+  context.font = '700 96px "PingFang SC", "Microsoft YaHei", sans-serif';
+  context.textBaseline = "top";
+  context.fillText(scene.name, 88, 858);
+
+  context.fillStyle = "rgba(248, 246, 235, 0.58)";
+  context.font = '400 38px "PingFang SC", "Microsoft YaHei", sans-serif';
+  context.fillText(`此间 · ${scene.place}`, 92, 800);
+
+  context.fillStyle = "rgba(248, 246, 235, 0.82)";
+  context.font = '400 48px "PingFang SC", "Microsoft YaHei", sans-serif';
+  drawWrappedText(context, getShareInviteText(scene.id), 92, 988, 880, 68, 3);
+
+  drawRoundedRect(context, 78, 1240, 924, 104, 28, "rgba(8, 11, 20, 0.58)");
+  context.fillStyle = "rgba(232, 191, 116, 0.88)";
+  context.font = '600 30px "PingFang SC", "Microsoft YaHei", sans-serif';
+  context.fillText("打开这处夜里的小空间", 112, 1262);
+  context.fillStyle = "rgba(248, 246, 235, 0.62)";
+  context.font = '400 28px "PingFang SC", "Microsoft YaHei", sans-serif';
+  context.fillText(compactShareLink(buildShareLink(scene.id)), 112, 1304);
+
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("share_card_failed"));
+    }, "image/png", 0.92);
+  });
+}
+
+function loadShareImage(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("share_image_failed"));
+    image.src = url;
+  });
+}
+
+function drawImageCover(context, image, x, y, width, height) {
+  const imageRatio = image.naturalWidth / image.naturalHeight;
+  const targetRatio = width / height;
+  const sourceWidth = imageRatio > targetRatio ? image.naturalHeight * targetRatio : image.naturalWidth;
+  const sourceHeight = imageRatio > targetRatio ? image.naturalHeight : image.naturalWidth / targetRatio;
+  const sourceX = (image.naturalWidth - sourceWidth) / 2;
+  const sourceY = (image.naturalHeight - sourceHeight) / 2;
+  context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
+}
+
+function drawRoundedRect(context, x, y, width, height, radius, fillStyle) {
+  context.save();
+  context.beginPath();
+  context.moveTo(x + radius, y);
+  context.arcTo(x + width, y, x + width, y + height, radius);
+  context.arcTo(x + width, y + height, x, y + height, radius);
+  context.arcTo(x, y + height, x, y, radius);
+  context.arcTo(x, y, x + width, y, radius);
+  context.closePath();
+  context.fillStyle = fillStyle;
+  context.fill();
+  context.restore();
+}
+
+function drawWrappedText(context, text, x, y, maxWidth, lineHeight, maxLines) {
+  const chars = [...String(text || "")];
+  let line = "";
+  let lineCount = 0;
+  for (const char of chars) {
+    const nextLine = line + char;
+    if (context.measureText(nextLine).width > maxWidth && line) {
+      lineCount += 1;
+      if (lineCount >= maxLines) {
+        context.fillText(trimTextToWidth(context, `${line}…`, maxWidth), x, y);
+        return;
+      }
+      context.fillText(line, x, y);
+      y += lineHeight;
+      line = char;
+    } else {
+      line = nextLine;
+    }
+  }
+  if (line) context.fillText(line, x, y);
+}
+
+function trimTextToWidth(context, text, maxWidth) {
+  let value = String(text || "");
+  while (value.length > 1 && context.measureText(value).width > maxWidth) {
+    value = `${value.slice(0, -2)}…`;
+  }
+  return value;
+}
+
+function compactShareLink(link) {
+  try {
+    const url = new URL(link);
+    return `${url.host}${url.pathname}${url.search}`;
+  } catch {
+    return link;
+  }
+}
+
+async function shareGeneratedCard() {
+  const sceneId = shareScene.value.id;
+  if (shareBusy.value) return;
+  try {
+    await ensureShareCard();
+    if (navigator.share) {
+      const files = shareFile ? [shareFile] : [];
+      const canShareFiles = files.length > 0 && (!navigator.canShare || navigator.canShare({ files }));
+      const payload = {
+        title: `此间 · ${shareScene.value.name}`,
+        text: shareInviteText.value,
+        url: shareLink.value
+      };
+      if (canShareFiles) payload.files = files;
+      let successReason = canShareFiles ? "native_file" : "native_link";
+      try {
+        await navigator.share(payload);
+      } catch (error) {
+        if (error?.name === "AbortError") throw error;
+        if (!canShareFiles) throw error;
+        successReason = "native_link";
+        await navigator.share({
+          title: payload.title,
+          text: payload.text,
+          url: payload.url
+        });
+      }
+      shareStatus.value = "已打开系统分享。";
+      sendAnalyticsEvent("share_success", { sceneId, reason: successReason });
+      return;
+    }
+    await copyShareLink();
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      shareStatus.value = "已取消分享。";
+      return;
+    }
+    shareStatus.value = "分享失败，可以复制链接。";
+  }
+}
+
+async function copyShareLink() {
+  const sceneId = shareScene.value.id;
+  try {
+    await copyTextToClipboard(shareLink.value);
+    shareStatus.value = shareImageUrl.value ? "链接已复制，可以保存图片一起发出。" : "链接已复制。";
+    sendAnalyticsEvent("share_copy", { sceneId, reason: "link" });
+  } catch {
+    shareStatus.value = "复制失败，可以手动复制链接。";
+  }
+}
+
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.left = "-9999px";
+  document.body.appendChild(textarea);
+  textarea.select();
+  const copied = document.execCommand("copy");
+  textarea.remove();
+  if (!copied) throw new Error("copy_failed");
+}
+
+function handleShareImageDownload(event) {
+  if (!shareImageUrl.value) {
+    event.preventDefault();
+    ensureShareCard().catch(() => {
+      shareStatus.value = "图片生成失败。";
+    });
+  }
 }
 
 async function submitFeedback() {
@@ -941,6 +1304,9 @@ function initAnalytics() {
   analyticsSessionId = getOrCreateBrowserId("night-persona-session-id", sessionStorage);
   analyticsStayAnchor = Date.now();
   sendAnalyticsEvent("app_open");
+  if (initialShareContext.source === "share" && initialShareContext.sceneId) {
+    sendAnalyticsEvent("share_open", { sceneId: initialShareContext.sceneId, view: "home", reason: "link" });
+  }
   analyticsTimer = window.setInterval(() => {
     reportStayDelta("heartbeat");
   }, 30000);
@@ -975,6 +1341,7 @@ function buildAnalyticsPayload(type, extra = {}) {
     sceneId: extra.sceneId || currentScene.value.id,
     view: extra.view || view.value,
     reason: extra.reason || "",
+    source: extra.source || "",
     durationMs: extra.durationMs || 0,
     localStats: getLocalStatsSnapshot(),
     clientTime: new Date().toISOString()
@@ -1810,6 +2177,7 @@ onBeforeUnmount(() => {
   reportStayDelta("component_unmount", { force: true, beacon: true });
   window.removeEventListener("pagehide", handlePageExit);
   window.removeEventListener("beforeunload", handlePageExit);
+  resetShareImage();
   stopAmbientSound();
   stopVoiceLines();
 });

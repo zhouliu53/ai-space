@@ -382,6 +382,61 @@ h1 {
   display: none;
 }
 
+.scene-card.share-target .scene-symbol {
+  border-color: rgba(232, 191, 116, 0.72);
+  box-shadow: 0 0 0 7px rgba(232, 191, 116, 0.1), 0 20px 48px rgba(0, 0, 0, 0.46), 0 0 32px rgba(232, 191, 116, 0.18);
+}
+
+.scene-card.share-target::before {
+  background: radial-gradient(circle, rgba(232, 191, 116, 0.36), transparent 64%);
+  opacity: 1;
+}
+
+.home-share-button {
+  position: absolute;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(248, 246, 235, 0.78);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)),
+    rgba(8, 11, 20, 0.5);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.home-share-button:active {
+  transform: translateY(1px) scale(0.98);
+  border-color: rgba(232, 191, 116, 0.38);
+}
+
+.home-share-button[data-card="weiyang"] {
+  left: calc(5% + 100px);
+  top: calc(4% + 12px);
+}
+
+.home-share-button[data-card="boming"] {
+  right: calc(4% + 20px);
+  top: calc(34% + 12px);
+}
+
+.home-share-button[data-card="fangxian"] {
+  left: calc(13% + 100px);
+  bottom: calc(2% + 100px);
+}
+
+.home-share-button[data-card="duchuan"] {
+  right: calc(3% + 20px);
+  bottom: calc(6% + 100px);
+}
+
 .home-footer {
   display: none;
 }
@@ -509,6 +564,145 @@ h1 {
   background: rgba(232, 191, 116, 0.12);
 }
 
+.share-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: end center;
+  padding: 18px;
+  background: rgba(3, 5, 12, 0.62);
+  backdrop-filter: blur(16px);
+}
+
+.share-dialog {
+  width: min(100%, 378px);
+  max-height: calc(100dvh - 36px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  overflow-y: auto;
+  background: rgba(8, 11, 20, 0.92);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.share-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.share-dialog h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 620;
+}
+
+.share-dialog header button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0;
+  color: rgba(248, 246, 235, 0.7);
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.share-preview {
+  width: min(180px, 46vw);
+  aspect-ratio: 3 / 4;
+  justify-self: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: rgba(248, 246, 235, 0.54);
+  background:
+    radial-gradient(circle at 50% 30%, rgba(232, 191, 116, 0.12), transparent 42%),
+    rgba(5, 7, 14, 0.74);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.34);
+}
+
+.share-preview.loading {
+  animation: hint-fade 1.6s ease-in-out infinite;
+}
+
+.share-preview img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.share-copy,
+.share-link,
+.share-status {
+  margin: 0;
+}
+
+.share-copy {
+  color: rgba(248, 246, 235, 0.86);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.share-link {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: rgba(248, 246, 235, 0.48);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.share-status {
+  min-height: 18px;
+  color: rgba(232, 191, 116, 0.84);
+  font-size: 12px;
+  opacity: 0;
+}
+
+.share-status.visible {
+  opacity: 1;
+}
+
+.share-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr;
+  gap: 8px;
+}
+
+.share-actions button,
+.share-actions a {
+  min-width: 0;
+  height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 0 10px;
+  display: grid;
+  place-items: center;
+  color: rgba(248, 246, 235, 0.82);
+  background: rgba(255, 255, 255, 0.05);
+  text-decoration: none;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.share-actions button[type="submit"] {
+  border-color: rgba(232, 191, 116, 0.38);
+  color: rgba(232, 191, 116, 0.94);
+  background: rgba(232, 191, 116, 0.12);
+}
+
+.share-actions a.disabled {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
 .soft-button,
 .icon-button,
 .composer button {
@@ -533,7 +727,9 @@ h1 {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
   outline: 1px solid rgba(232, 191, 116, 0.56);
   outline-offset: 2px;
 }
@@ -710,6 +906,7 @@ input:focus-visible {
 }
 
 .app[data-transition="home-out"] .scene-card:not(.entering),
+.app[data-transition="home-out"] .home-share-button,
 .app[data-transition="home-out"] .home-header,
 .app[data-transition="home-out"] .home-footer {
   animation: home-elements-quiet 420ms ease-in both;
@@ -971,6 +1168,10 @@ input:focus-visible {
 
 .back-fab {
   bottom: calc(174px + env(safe-area-inset-bottom));
+}
+
+.share-fab {
+  bottom: calc(224px + env(safe-area-inset-bottom));
 }
 
 .sound-fab {
@@ -1700,9 +1901,12 @@ input:focus-visible {
 
   .space-curtain,
   .sound-panel,
+  .home-share-button,
   .feedback-button,
   .feedback-overlay,
   .feedback-dialog,
+  .share-overlay,
+  .share-dialog,
   .composer input,
   .composer button,
   .icon-button {
@@ -1783,6 +1987,7 @@ input:focus-visible {
   }
 
   .app[data-transition="home-out"] .scene-card:not(.entering),
+  .app[data-transition="home-out"] .home-share-button,
   .app[data-transition="home-out"] .home-header,
   .app[data-transition="home-out"] .home-footer {
     animation: home-elements-quiet-mobile 340ms ease-in both;
