@@ -1101,7 +1101,7 @@ input:focus-visible {
   opacity: 0.86;
   background-size: calc(100svh * var(--duchuan-strip-ratio)) 100%;
   background-position: 0 50%;
-  animation: train-city-far 132s linear infinite;
+  animation: train-city-far 104s linear infinite;
 }
 
 .app[data-scene="duchuan"] .visual-train-near {
@@ -1626,7 +1626,7 @@ input:focus-visible {
 
   .app[data-scene="duchuan"] .visual-train-far {
     opacity: 0.9;
-    animation-duration: 96s;
+    animation-duration: 78s;
   }
 
   .app[data-scene="duchuan"] .foreground {
