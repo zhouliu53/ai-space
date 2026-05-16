@@ -7,4 +7,5 @@ chat-debug.log
 deploy-backups/
 test-results/
 src/assets/*.png
+!src/assets/scene-duchuan-train-interior-empty.png
 src/assets/*.original.webp
