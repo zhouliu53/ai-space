@@ -12,6 +12,11 @@ const port = Number(process.env.PORT || 3000);
 const deepseekApiKey = process.env.DEEPSEEK_API_KEY || "";
 const deepseekBaseUrl = process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com";
 const deepseekModel = process.env.DEEPSEEK_MODEL || "deepseek-v4-pro";
+const adminToken = process.env.ADMIN_TOKEN || "";
+const runtimeDataDir = path.join(__dirname, "data");
+const feedbackStorePath = path.join(runtimeDataDir, "feedback-store.json");
+const recentEventLimit = 500;
+const feedbackLimit = 1200;
 
 function loadDotEnv(filePath) {
   try {
@@ -277,6 +282,430 @@ function normalizeText(value, maxLength = 240) {
   return String(value || "").trim().slice(0, maxLength);
 }
 
+function normalizeId(value, maxLength = 80) {
+  return String(value || "")
+    .trim()
+    .replace(/[^\w:.-]/g, "")
+    .slice(0, maxLength);
+}
+
+function emptyFeedbackStore() {
+  return {
+    version: 1,
+    feedbacks: [],
+    recentEvents: [],
+    stats: {
+      appOpens: 0,
+      feedbackCount: 0,
+      totalStayMs: 0,
+      viewStayMs: {},
+      sceneEntries: {},
+      sceneStayMs: {},
+      daily: {}
+    }
+  };
+}
+
+function sanitizeFeedbackStore(value) {
+  const fallback = emptyFeedbackStore();
+  const source = value && typeof value === "object" ? value : {};
+  const stats = source.stats && typeof source.stats === "object" ? source.stats : {};
+  return {
+    version: 1,
+    feedbacks: Array.isArray(source.feedbacks) ? source.feedbacks.slice(-feedbackLimit) : [],
+    recentEvents: Array.isArray(source.recentEvents) ? source.recentEvents.slice(-recentEventLimit) : [],
+    stats: {
+      appOpens: Number(stats.appOpens) || 0,
+      feedbackCount: Number(stats.feedbackCount) || 0,
+      totalStayMs: Number(stats.totalStayMs) || 0,
+      viewStayMs: stats.viewStayMs && typeof stats.viewStayMs === "object" ? stats.viewStayMs : {},
+      sceneEntries: stats.sceneEntries && typeof stats.sceneEntries === "object" ? stats.sceneEntries : {},
+      sceneStayMs: stats.sceneStayMs && typeof stats.sceneStayMs === "object" ? stats.sceneStayMs : {},
+      daily: stats.daily && typeof stats.daily === "object" ? stats.daily : fallback.stats.daily
+    }
+  };
+}
+
+function readFeedbackStore() {
+  try {
+    return sanitizeFeedbackStore(JSON.parse(fs.readFileSync(feedbackStorePath, "utf8")));
+  } catch {
+    return emptyFeedbackStore();
+  }
+}
+
+function writeFeedbackStore(store) {
+  fs.mkdirSync(runtimeDataDir, { recursive: true });
+  const tempPath = `${feedbackStorePath}.tmp`;
+  fs.writeFileSync(tempPath, JSON.stringify(store, null, 2));
+  fs.renameSync(tempPath, feedbackStorePath);
+}
+
+function updateFeedbackStore(mutator) {
+  const store = readFeedbackStore();
+  const result = mutator(store);
+  store.feedbacks = store.feedbacks.slice(-feedbackLimit);
+  store.recentEvents = store.recentEvents.slice(-recentEventLimit);
+  writeFeedbackStore(store);
+  return result;
+}
+
+function todayKey(date = new Date()) {
+  return date.toISOString().slice(0, 10);
+}
+
+function ensureDailyStats(store, key = todayKey()) {
+  if (!store.stats.daily[key]) {
+    store.stats.daily[key] = {
+      appOpens: 0,
+      feedbackCount: 0,
+      stayMs: 0,
+      sceneEntries: {},
+      sceneStayMs: {}
+    };
+  }
+  return store.stats.daily[key];
+}
+
+function incrementCounter(target, key, amount = 1) {
+  if (!key) return;
+  target[key] = (Number(target[key]) || 0) + amount;
+}
+
+function addRecentEvent(store, event) {
+  store.recentEvents.push({
+    id: makeServerId(),
+    time: new Date().toISOString(),
+    ...event
+  });
+  store.recentEvents = store.recentEvents.slice(-recentEventLimit);
+}
+
+function makeServerId() {
+  return `${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
+}
+
+function getHeaderText(req, name, maxLength = 240) {
+  const value = req.headers[name.toLowerCase()];
+  return normalizeText(Array.isArray(value) ? value.join(", ") : value, maxLength);
+}
+
+function isAdminAuthorized(req) {
+  if (!adminToken) return true;
+  const authHeader = getHeaderText(req, "authorization", 512);
+  if (authHeader === `Bearer ${adminToken}`) return true;
+  try {
+    const url = new URL(req.url || "/", "http://localhost");
+    return url.searchParams.get("token") === adminToken;
+  } catch {
+    return false;
+  }
+}
+
+function sendHtml(res, status, html) {
+  res.writeHead(status, {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store, max-age=0"
+  });
+  res.end(html);
+}
+
+function sendAdminUnauthorized(res) {
+  sendJson(res, 401, { error: "admin_token_required", protected: true });
+}
+
+async function handleFeedback(req, res) {
+  if (req.method !== "POST") {
+    sendJson(res, 405, { error: "method_not_allowed" });
+    return;
+  }
+
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (error) {
+    sendJson(res, 400, { error: error.message });
+    return;
+  }
+
+  const content = normalizeText(body.content, 1200);
+  if (content.length < 2) {
+    sendJson(res, 400, { error: "empty_feedback" });
+    return;
+  }
+
+  const timestamp = new Date();
+  const item = {
+    id: makeServerId(),
+    time: timestamp.toISOString(),
+    content,
+    contact: normalizeText(body.contact, 160),
+    sceneId: normalizeId(body.sceneId || body.context?.sceneId, 40),
+    view: normalizeId(body.view || body.context?.view, 40),
+    page: normalizeText(body.page, 160),
+    clientId: normalizeId(body.clientId, 80),
+    sessionId: normalizeId(body.sessionId, 80),
+    localStats: sanitizeLocalStats(body.localStats),
+    userAgent: getHeaderText(req, "user-agent", 240),
+    status: "new"
+  };
+
+  updateFeedbackStore((store) => {
+    const day = ensureDailyStats(store, todayKey(timestamp));
+    store.feedbacks.push(item);
+    store.stats.feedbackCount += 1;
+    day.feedbackCount += 1;
+    addRecentEvent(store, {
+      type: "feedback",
+      sceneId: item.sceneId,
+      view: item.view,
+      contentPreview: item.content.slice(0, 80)
+    });
+  });
+
+  sendJson(res, 200, { ok: true, id: item.id });
+}
+
+async function handleAnalyticsEvent(req, res) {
+  if (req.method !== "POST") {
+    sendJson(res, 405, { error: "method_not_allowed" });
+    return;
+  }
+
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (error) {
+    sendJson(res, 400, { error: error.message });
+    return;
+  }
+
+  const type = normalizeId(body.type, 40);
+  const timestamp = new Date();
+  const sceneId = normalizeId(body.sceneId, 40);
+  const viewName = normalizeId(body.view, 40);
+  const durationMs = Math.max(0, Math.min(12 * 60 * 60 * 1000, Number(body.durationMs) || 0));
+
+  updateFeedbackStore((store) => {
+    const day = ensureDailyStats(store, todayKey(timestamp));
+    if (type === "app_open") {
+      store.stats.appOpens += 1;
+      day.appOpens += 1;
+    }
+    if (type === "scene_enter") {
+      incrementCounter(store.stats.sceneEntries, sceneId);
+      incrementCounter(day.sceneEntries, sceneId);
+    }
+    if (type === "stay_delta" && durationMs > 0) {
+      store.stats.totalStayMs += durationMs;
+      day.stayMs += durationMs;
+      incrementCounter(store.stats.viewStayMs, viewName || "unknown", durationMs);
+      if (viewName === "room" && sceneId) {
+        incrementCounter(store.stats.sceneStayMs, sceneId, durationMs);
+        incrementCounter(day.sceneStayMs, sceneId, durationMs);
+      }
+    }
+    addRecentEvent(store, {
+      type,
+      sceneId,
+      view: viewName,
+      durationMs,
+      reason: normalizeId(body.reason, 40),
+      clientId: normalizeId(body.clientId, 80),
+      sessionId: normalizeId(body.sessionId, 80)
+    });
+  });
+
+  sendJson(res, 200, { ok: true });
+}
+
+function sanitizeLocalStats(value) {
+  const source = value && typeof value === "object" ? value : {};
+  return {
+    visitCount: Math.max(0, Math.min(100000, Number(source.visitCount) || 0)),
+    stayMinutes: Math.max(0, Math.min(1000000, Number(source.stayMinutes) || 0)),
+    favoriteCharacter: normalizeId(source.favoriteCharacter, 40),
+    soundEnabled: source.soundEnabled === true
+  };
+}
+
+function handleAdminData(req, res) {
+  if (req.method !== "GET") {
+    sendJson(res, 405, { error: "method_not_allowed" });
+    return;
+  }
+  if (!isAdminAuthorized(req)) {
+    sendAdminUnauthorized(res);
+    return;
+  }
+
+  const store = readFeedbackStore();
+  sendJson(res, 200, {
+    protected: Boolean(adminToken),
+    generatedAt: new Date().toISOString(),
+    stats: store.stats,
+    feedbacks: [...store.feedbacks].sort((a, b) => String(b.time).localeCompare(String(a.time))),
+    recentEvents: [...store.recentEvents].sort((a, b) => String(b.time).localeCompare(String(a.time))).slice(0, 120)
+  });
+}
+
+function handleAdminPage(req, res) {
+  if (!["GET", "HEAD"].includes(req.method || "")) {
+    res.writeHead(405);
+    res.end("Method not allowed");
+    return;
+  }
+  const html = renderAdminPage();
+  res.writeHead(200, {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store, max-age=0"
+  });
+  if (req.method === "HEAD") {
+    res.end();
+    return;
+  }
+  res.end(html);
+}
+
+function renderAdminPage() {
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>此间后台</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; background: #070914; color: rgba(248,246,235,.92); }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 80% 10%, rgba(232,191,116,.16), transparent 24%), linear-gradient(180deg, #101522, #05060c); }
+    main { width: min(1180px, calc(100vw - 28px)); margin: 0 auto; padding: 28px 0 46px; }
+    header { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 28px; letter-spacing: 0; }
+    .muted { color: rgba(248,246,235,.58); font-size: 13px; }
+    button, input { font: inherit; }
+    button { border: 1px solid rgba(232,191,116,.28); color: rgba(248,246,235,.9); background: rgba(232,191,116,.1); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+    input { width: min(360px, 100%); border: 1px solid rgba(255,255,255,.14); color: inherit; background: rgba(5,7,14,.62); border-radius: 10px; padding: 10px 12px; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .card, .panel { border: 1px solid rgba(255,255,255,.1); background: rgba(8,11,20,.62); border-radius: 8px; box-shadow: 0 18px 50px rgba(0,0,0,.28); }
+    .card { padding: 16px; min-height: 102px; }
+    .card strong { display: block; margin-top: 8px; font-size: 25px; font-variant-numeric: tabular-nums; }
+    .panel { margin-top: 14px; padding: 16px; }
+    .panel h2 { margin: 0 0 12px; font-size: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid rgba(255,255,255,.08); padding: 10px 8px; vertical-align: top; text-align: left; }
+    th { color: rgba(248,246,235,.56); font-weight: 500; }
+    .feedback { display: grid; gap: 12px; }
+    .feedback article { border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.035); border-radius: 8px; padding: 14px; }
+    .feedback p { margin: 8px 0 0; white-space: pre-wrap; line-height: 1.7; }
+    .token { display: none; gap: 8px; align-items: center; margin: 12px 0; }
+    .locked .token { display: flex; }
+    .warn { color: rgba(232,191,116,.82); }
+    @media (max-width: 760px) { main { width: min(100vw - 20px, 560px); padding-top: 18px; } header { display: block; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } th:nth-child(4), td:nth-child(4) { display: none; } }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <header>
+      <div>
+        <h1>此间后台</h1>
+        <div class="muted" id="updated">正在读取数据</div>
+      </div>
+      <button id="refresh" type="button">刷新</button>
+    </header>
+    <form class="token" id="tokenForm">
+      <input id="tokenInput" type="password" placeholder="ADMIN_TOKEN" autocomplete="current-password" />
+      <button type="submit">进入</button>
+    </form>
+    <div class="grid" id="summary"></div>
+    <section class="panel">
+      <h2>场景统计</h2>
+      <table>
+        <thead><tr><th>场景</th><th>进入次数</th><th>停留时间</th><th>平均停留</th></tr></thead>
+        <tbody id="sceneRows"></tbody>
+      </table>
+    </section>
+    <section class="panel">
+      <h2>反馈内容</h2>
+      <div class="feedback" id="feedbackList"></div>
+    </section>
+    <section class="panel">
+      <h2>最近事件</h2>
+      <table>
+        <thead><tr><th>时间</th><th>类型</th><th>场景</th><th>详情</th></tr></thead>
+        <tbody id="eventRows"></tbody>
+      </table>
+    </section>
+  </main>
+  <script>
+    const sceneNames = { weiyang: "未央", boming: "薄明", fangxian: "方闲", duchuan: "渡川", unknown: "未知" };
+    const tokenKey = "night-persona-admin-token";
+    const params = new URLSearchParams(location.search);
+    const tokenFromUrl = params.get("token");
+    if (tokenFromUrl) localStorage.setItem(tokenKey, tokenFromUrl);
+    function token() { return localStorage.getItem(tokenKey) || ""; }
+    function fmtTime(value) { return value ? new Date(value).toLocaleString() : "-"; }
+    function fmtDuration(ms) {
+      const seconds = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+      if (seconds < 60) return seconds + " 秒";
+      const minutes = Math.round(seconds / 60);
+      if (minutes < 60) return minutes + " 分钟";
+      return (minutes / 60).toFixed(1) + " 小时";
+    }
+    function escapeHtml(value) {
+      return String(value || "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    }
+    async function loadData() {
+      const headers = token() ? { Authorization: "Bearer " + token() } : {};
+      const response = await fetch("/api/admin/feedback", { headers, cache: "no-store" });
+      if (response.status === 401) {
+        document.getElementById("app").classList.add("locked");
+        document.getElementById("updated").textContent = "需要 ADMIN_TOKEN";
+        return;
+      }
+      const data = await response.json();
+      document.getElementById("app").classList.remove("locked");
+      render(data);
+    }
+    function render(data) {
+      const stats = data.stats || {};
+      const today = new Date().toISOString().slice(0, 10);
+      const todayStats = (stats.daily || {})[today] || {};
+      document.getElementById("updated").innerHTML = "更新于 " + fmtTime(data.generatedAt) + (data.protected ? "" : " · <span class='warn'>未设置 ADMIN_TOKEN</span>");
+      document.getElementById("summary").innerHTML = [
+        ["总打开", stats.appOpens || 0],
+        ["今日打开", todayStats.appOpens || 0],
+        ["总停留", fmtDuration(stats.totalStayMs)],
+        ["反馈数", (data.feedbacks || []).length]
+      ].map((item) => "<div class='card'><span class='muted'>" + item[0] + "</span><strong>" + item[1] + "</strong></div>").join("");
+      const scenes = new Set([...Object.keys(stats.sceneEntries || {}), ...Object.keys(stats.sceneStayMs || {})]);
+      document.getElementById("sceneRows").innerHTML = [...scenes].map((id) => {
+        const entries = Number((stats.sceneEntries || {})[id]) || 0;
+        const stay = Number((stats.sceneStayMs || {})[id]) || 0;
+        const avg = entries ? stay / entries : 0;
+        return "<tr><td>" + (sceneNames[id] || id) + "</td><td>" + entries + "</td><td>" + fmtDuration(stay) + "</td><td>" + fmtDuration(avg) + "</td></tr>";
+      }).join("") || "<tr><td colspan='4' class='muted'>暂无场景数据</td></tr>";
+      document.getElementById("feedbackList").innerHTML = (data.feedbacks || []).map((item) => {
+        return "<article><div class='muted'>" + fmtTime(item.time) + " · " + (sceneNames[item.sceneId] || item.sceneId || "首页") + (item.contact ? " · 联系：" + escapeHtml(item.contact) : "") + "</div><p>" + escapeHtml(item.content) + "</p></article>";
+      }).join("") || "<div class='muted'>暂无反馈</div>";
+      document.getElementById("eventRows").innerHTML = (data.recentEvents || []).map((item) => {
+        const detail = item.durationMs ? fmtDuration(item.durationMs) : (item.reason || item.contentPreview || "");
+        return "<tr><td>" + fmtTime(item.time) + "</td><td>" + escapeHtml(item.type) + "</td><td>" + (sceneNames[item.sceneId] || item.sceneId || "-") + "</td><td>" + escapeHtml(detail) + "</td></tr>";
+      }).join("") || "<tr><td colspan='4' class='muted'>暂无事件</td></tr>";
+    }
+    document.getElementById("refresh").addEventListener("click", loadData);
+    document.getElementById("tokenForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      localStorage.setItem(tokenKey, document.getElementById("tokenInput").value.trim());
+      loadData();
+    });
+    loadData().catch((error) => {
+      document.getElementById("updated").textContent = "读取失败：" + error.message;
+    });
+  </script>
+</body>
+</html>`;
+}
+
 function cleanRoleReply(value, character, sceneState) {
   let reply = String(value || "")
     .replace(/^<\/think>\s*/i, "")
@@ -520,6 +949,22 @@ const server = http.createServer((req, res) => {
   const urlPath = req.url.split("?")[0];
   if (urlPath === "/api/chat") {
     handleChat(req, res);
+    return;
+  }
+  if (urlPath === "/api/feedback") {
+    handleFeedback(req, res);
+    return;
+  }
+  if (urlPath === "/api/analytics/event") {
+    handleAnalyticsEvent(req, res);
+    return;
+  }
+  if (urlPath === "/api/admin/feedback") {
+    handleAdminData(req, res);
+    return;
+  }
+  if (urlPath === "/admin" || urlPath === "/admin/") {
+    handleAdminPage(req, res);
     return;
   }
 

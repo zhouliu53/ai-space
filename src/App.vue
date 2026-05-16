@@ -35,6 +35,10 @@
         </button>
       </section>
 
+      <button class="feedback-button" type="button" @click="openFeedback">
+        反馈
+      </button>
+
       <footer class="home-footer" aria-hidden="true"></footer>
     </section>
 
@@ -157,6 +161,34 @@
       </form>
     </section>
 
+    <section v-if="feedbackOpen" class="feedback-overlay" aria-label="反馈" @click.self="closeFeedback">
+      <form class="feedback-dialog" @submit.prevent="submitFeedback">
+        <header>
+          <h2>反馈</h2>
+          <button type="button" aria-label="关闭反馈" @click="closeFeedback">×</button>
+        </header>
+        <textarea
+          ref="feedbackInputEl"
+          v-model.trim="feedbackContent"
+          maxlength="1200"
+          placeholder="哪里不对、哪里想改，都可以写在这里。"
+        ></textarea>
+        <input
+          v-model.trim="feedbackContact"
+          maxlength="120"
+          placeholder="联系方式，可不填"
+          autocomplete="off"
+        />
+        <p class="feedback-status" :class="{ visible: feedbackStatus }">{{ feedbackStatus }}</p>
+        <div class="feedback-actions">
+          <button type="button" @click="closeFeedback">取消</button>
+          <button type="submit" :disabled="feedbackSubmitting || !feedbackContent">
+            {{ feedbackSubmitting ? "发送中" : "发送" }}
+          </button>
+        </div>
+      </form>
+    </section>
+
     <div class="space-curtain" aria-hidden="true"></div>
   </main>
 </template>
@@ -249,6 +281,12 @@ const now = ref(Date.now());
 const roomUiVisible = ref(true);
 const roomUiLocked = ref(false);
 const composerFocused = ref(false);
+const feedbackOpen = ref(false);
+const feedbackContent = ref("");
+const feedbackContact = ref("");
+const feedbackStatus = ref("");
+const feedbackSubmitting = ref(false);
+const feedbackInputEl = ref(null);
 const lampState = ref("normal");
 const doorLightState = ref("normal");
 const trainLightState = ref("normal");
@@ -272,6 +310,10 @@ let roomSession = 0;
 let composerSubmitPointerId = null;
 let composerSubmitTouchActive = false;
 let lastComposerControlSubmitAt = 0;
+let analyticsTimer = 0;
+let analyticsClientId = "";
+let analyticsSessionId = "";
+let analyticsStayAnchor = Date.now();
 const silentFlowState = {
   phase: "between",
   nextStationAt: 0,
@@ -615,6 +657,8 @@ function buildSceneStateForRequest(sceneId) {
 
 async function enterScene(sceneId) {
   if (view.value !== "home" || spaceTransition.value !== "idle" || pendingSceneId.value) return;
+  reportStayDelta("enter_scene");
+  sendAnalyticsEvent("scene_enter", { sceneId, view: "room" });
   window.clearTimeout(transitionTimer);
   window.clearTimeout(introTimer);
   window.clearTimeout(silentFlowTimer);
@@ -712,6 +756,7 @@ function leaveScene() {
     addMessage(pickSceneLine(currentScene.value.leavePool, currentScene.value.replies.leave), "role", { includeInHistory: false });
     playVoiceLine("leave");
   }
+  reportStayDelta("leave_scene");
   persistStay();
   fadeAudio(0, 1300);
   window.clearTimeout(visualTimer);
@@ -840,6 +885,129 @@ function addEvent(text) {
   records.events.push({ id: makeId(), text, at: Date.now() });
   records.events = records.events.slice(-30);
   saveRecords();
+}
+
+function openFeedback() {
+  feedbackOpen.value = true;
+  feedbackStatus.value = "";
+  nextTick(() => {
+    feedbackInputEl.value?.focus?.();
+  });
+}
+
+function closeFeedback() {
+  if (feedbackSubmitting.value) return;
+  feedbackOpen.value = false;
+  feedbackStatus.value = "";
+}
+
+async function submitFeedback() {
+  const content = feedbackContent.value.trim();
+  if (!content || feedbackSubmitting.value) return;
+  feedbackSubmitting.value = true;
+  feedbackStatus.value = "";
+  try {
+    const response = await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        content,
+        contact: feedbackContact.value.trim(),
+        sceneId: currentScene.value.id,
+        view: view.value,
+        page: window.location.pathname,
+        clientId: analyticsClientId,
+        sessionId: analyticsSessionId,
+        localStats: getLocalStatsSnapshot()
+      })
+    });
+    if (!response.ok) throw new Error("feedback_failed");
+    feedbackStatus.value = "已收到，谢谢。";
+    feedbackContent.value = "";
+    feedbackContact.value = "";
+    sendAnalyticsEvent("feedback_submit", { reason: "feedback" });
+    window.setTimeout(() => {
+      if (feedbackStatus.value === "已收到，谢谢。") closeFeedback();
+    }, 900);
+  } catch {
+    feedbackStatus.value = "发送失败，稍后再试。";
+  } finally {
+    feedbackSubmitting.value = false;
+  }
+}
+
+function initAnalytics() {
+  analyticsClientId = getOrCreateBrowserId("night-persona-client-id", localStorage);
+  analyticsSessionId = getOrCreateBrowserId("night-persona-session-id", sessionStorage);
+  analyticsStayAnchor = Date.now();
+  sendAnalyticsEvent("app_open");
+  analyticsTimer = window.setInterval(() => {
+    reportStayDelta("heartbeat");
+  }, 30000);
+}
+
+function getOrCreateBrowserId(key, storage) {
+  try {
+    const existing = storage.getItem(key);
+    if (existing) return existing;
+    const id = makeId();
+    storage.setItem(key, id);
+    return id;
+  } catch {
+    return makeId();
+  }
+}
+
+function getLocalStatsSnapshot() {
+  return {
+    visitCount: records.visitCount,
+    stayMinutes: records.stayMinutes,
+    favoriteCharacter: records.favoriteCharacter,
+    soundEnabled: records.soundEnabled
+  };
+}
+
+function buildAnalyticsPayload(type, extra = {}) {
+  return {
+    type,
+    clientId: analyticsClientId,
+    sessionId: analyticsSessionId,
+    sceneId: extra.sceneId || currentScene.value.id,
+    view: extra.view || view.value,
+    reason: extra.reason || "",
+    durationMs: extra.durationMs || 0,
+    localStats: getLocalStatsSnapshot(),
+    clientTime: new Date().toISOString()
+  };
+}
+
+function sendAnalyticsEvent(type, extra = {}, options = {}) {
+  if (!analyticsClientId || !analyticsSessionId) return;
+  const payload = buildAnalyticsPayload(type, extra);
+  const text = JSON.stringify(payload);
+  if (options.beacon && navigator.sendBeacon) {
+    navigator.sendBeacon("/api/analytics/event", new Blob([text], { type: "application/json" }));
+    return;
+  }
+  fetch("/api/analytics/event", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: text,
+    keepalive: options.keepalive === true
+  }).catch(() => {});
+}
+
+function reportStayDelta(reason, options = {}) {
+  const timestamp = Date.now();
+  const durationMs = Math.max(0, timestamp - analyticsStayAnchor);
+  analyticsStayAnchor = timestamp;
+  if (!options.force && durationMs < 1000) return;
+  sendAnalyticsEvent("stay_delta", { reason, durationMs }, options);
+}
+
+function handlePageExit() {
+  persistStay();
+  reportStayDelta("page_exit", { force: true, beacon: true });
 }
 
 function makeId() {
@@ -1129,7 +1297,10 @@ function pickSceneLine(pool, fallback) {
 
 function persistStay() {
   if (view.value !== "room") return;
-  records.stayMinutes += Math.max(1, Math.round((Date.now() - enteredAt.value) / 60000));
+  const elapsed = Date.now() - enteredAt.value;
+  if (elapsed < 1000) return;
+  records.stayMinutes += Math.max(1, Math.round(elapsed / 60000));
+  enteredAt.value = Date.now();
   saveRecords();
 }
 
@@ -1613,7 +1784,9 @@ watch(currentSceneId, () => {
 onMounted(() => {
   ambientLine.value = randomItem(currentScene.value.ambience.lines);
   tickTimer = window.setInterval(checkSilence, 1000);
-  window.addEventListener("beforeunload", persistStay);
+  initAnalytics();
+  window.addEventListener("pagehide", handlePageExit);
+  window.addEventListener("beforeunload", handlePageExit);
   const preloadQueue = [
     records.favoriteCharacter || sceneRuntime.defaultSceneId,
     ...sceneIds.filter((sceneId) => sceneId !== records.favoriteCharacter)
@@ -1633,7 +1806,10 @@ onBeforeUnmount(() => {
   window.clearTimeout(visualTimer);
   window.clearTimeout(visualResetTimer);
   window.clearTimeout(silentFlowTimer);
-  window.removeEventListener("beforeunload", persistStay);
+  window.clearInterval(analyticsTimer);
+  reportStayDelta("component_unmount", { force: true, beacon: true });
+  window.removeEventListener("pagehide", handlePageExit);
+  window.removeEventListener("beforeunload", handlePageExit);
   stopAmbientSound();
   stopVoiceLines();
 });

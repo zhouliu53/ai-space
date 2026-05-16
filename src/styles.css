@@ -33,7 +33,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
 }
 
@@ -387,6 +388,125 @@ h1 {
 
 .home-footer span {
   text-align: center;
+}
+
+.feedback-button {
+  position: absolute;
+  right: 18px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 3;
+  min-width: 56px;
+  height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 0 14px;
+  color: rgba(248, 246, 235, 0.76);
+  font-size: 12px;
+  background: rgba(8, 11, 20, 0.42);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.feedback-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: end center;
+  padding: 18px;
+  background: rgba(3, 5, 12, 0.58);
+  backdrop-filter: blur(16px);
+}
+
+.feedback-dialog {
+  width: min(100%, 360px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  background: rgba(8, 11, 20, 0.9);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.feedback-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.feedback-dialog h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 620;
+}
+
+.feedback-dialog header button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0;
+  color: rgba(248, 246, 235, 0.7);
+  background: transparent;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.feedback-dialog textarea,
+.feedback-dialog input {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: var(--text);
+  background: rgba(5, 7, 14, 0.72);
+  outline: none;
+}
+
+.feedback-dialog textarea {
+  min-height: 132px;
+  resize: vertical;
+  padding: 12px;
+  line-height: 1.6;
+}
+
+.feedback-dialog input {
+  height: 38px;
+  padding: 0 12px;
+}
+
+.feedback-status {
+  min-height: 18px;
+  margin: 0;
+  color: rgba(232, 191, 116, 0.84);
+  font-size: 12px;
+  opacity: 0;
+}
+
+.feedback-status.visible {
+  opacity: 1;
+}
+
+.feedback-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.feedback-actions button {
+  min-width: 64px;
+  height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 0 14px;
+  color: rgba(248, 246, 235, 0.82);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.feedback-actions button[type="submit"] {
+  border-color: rgba(232, 191, 116, 0.38);
+  color: rgba(232, 191, 116, 0.94);
+  background: rgba(232, 191, 116, 0.12);
 }
 
 .soft-button,
@@ -1580,6 +1700,9 @@ input:focus-visible {
 
   .space-curtain,
   .sound-panel,
+  .feedback-button,
+  .feedback-overlay,
+  .feedback-dialog,
   .composer input,
   .composer button,
   .icon-button {

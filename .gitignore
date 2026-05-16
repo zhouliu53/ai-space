@@ -6,6 +6,7 @@ chat-debug.log
 *.bak-*
 deploy-backups/
 test-results/
+data/*.json
 src/assets/*.png
 !src/assets/scene-duchuan-train-interior-empty.png
 !src/assets/scene-duchuan-train-interior-empty-muted.png
