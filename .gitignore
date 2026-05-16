@@ -8,5 +8,6 @@ deploy-backups/
 test-results/
 src/assets/*.png
 !src/assets/scene-duchuan-train-interior-empty.png
+!src/assets/scene-duchuan-train-interior-empty-muted.png
 !src/assets/scene-duchuan-outside-generated.png
 src/assets/*.original.webp

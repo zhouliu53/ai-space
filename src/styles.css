@@ -962,7 +962,7 @@ input:focus-visible {
 }
 
 .app[data-scene="duchuan"] .foreground {
-  background: url('./assets/scene-duchuan-train-interior-empty.png') center / cover no-repeat;
+  background: url('./assets/scene-duchuan-train-interior-empty-muted.png') center / cover no-repeat;
   animation: train-sway 8.6s ease-in-out infinite;
 }
 
