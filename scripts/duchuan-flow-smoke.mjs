@@ -46,7 +46,7 @@ try {
   assert(await page.locator(".back-fab").isVisible(), "leave button should stay available");
   assert(await page.locator(".sound-fab").isVisible(), "sound button should stay available");
   const foregroundImage = await page.locator(".foreground").evaluate((element) => getComputedStyle(element).backgroundImage);
-  assert(foregroundImage.includes("scene-duchuan-train-interior-empty-muted") && foregroundImage.includes(".png"), "duchuan foreground should use the muted transparent-window PNG tram interior");
+  assert(foregroundImage.includes("scene-duchuan-train-interior-empty-soft") && foregroundImage.includes(".png"), "duchuan foreground should use the soft illustrated transparent-window PNG tram interior");
   assert(!foregroundImage.includes(".svg"), "duchuan foreground should not fall back to the simplified SVG tram interior");
   assert(!foregroundImage.includes("scene-duchuan-train-foreground"), "duchuan foreground should not draw a visible user/passenger PNG");
   const outsideImage = await page.locator(".visual-train-far").evaluate((element) => getComputedStyle(element).backgroundImage);
