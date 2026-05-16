@@ -1023,16 +1023,16 @@ a:focus-visible {
 
 .bubble.user {
   justify-self: end;
-  max-width: min(62%, 260px);
-  color: rgba(193, 213, 231, 0.66);
-  font-family: var(--ui-font);
-  font-size: 12px;
-  line-height: 1.72;
-  font-weight: 400;
-  letter-spacing: 0;
+  max-width: min(68%, 292px);
+  color: rgba(222, 236, 244, 0.76);
+  font-family: var(--subtitle-font);
+  font-size: 14px;
+  line-height: 1.78;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   text-align: right;
-  opacity: 0.82;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92), 0 8px 22px rgba(0, 0, 0, 0.66);
+  opacity: 0.9;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.98), 0 10px 28px rgba(0, 0, 0, 0.76);
 }
 
 .bubble:last-child {
@@ -1067,8 +1067,8 @@ a:focus-visible {
 .bubble.user:last-child {
   border: 0;
   background: transparent;
-  color: rgba(193, 213, 231, 0.72);
-  opacity: 0.88;
+  color: rgba(222, 236, 244, 0.82);
+  opacity: 0.94;
 }
 
 .composer {
@@ -1453,8 +1453,8 @@ a:focus-visible {
 }
 
 .app[data-scene="weiyang"] .bubble.user {
-  max-width: min(62%, 260px);
-  color: rgba(205, 222, 236, 0.68);
+  max-width: min(68%, 292px);
+  color: rgba(230, 236, 228, 0.78);
 }
 
 .app[data-scene="boming"] .dialogue-zone {
@@ -1478,8 +1478,8 @@ a:focus-visible {
 }
 
 .app[data-scene="boming"] .bubble.user {
-  max-width: min(58%, 240px);
-  color: rgba(185, 207, 224, 0.58);
+  max-width: min(66%, 286px);
+  color: rgba(222, 236, 244, 0.78);
 }
 
 .app[data-scene="fangxian"] .dialogue-zone {
@@ -1504,8 +1504,8 @@ a:focus-visible {
 }
 
 .app[data-scene="fangxian"] .bubble.user {
-  max-width: min(60%, 250px);
-  color: rgba(188, 218, 224, 0.66);
+  max-width: min(66%, 286px);
+  color: rgba(220, 236, 232, 0.78);
 }
 
 .app[data-scene="duchuan"] .dialogue-zone {
