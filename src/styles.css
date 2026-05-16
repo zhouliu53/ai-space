@@ -303,7 +303,7 @@ h1 {
 
 .scene-card[data-card="duchuan"] {
   --card-bg: linear-gradient(135deg, rgba(111, 72, 42, 0.5), rgba(17, 20, 31, 0.86));
-  --card-image: url('./assets/scene-duchuan-window-thumb.webp');
+  --card-image: url('./assets/scene-duchuan-train-sunset-thumb.webp');
   right: 3%;
   bottom: 6%;
   animation-delay: -6.4s;
