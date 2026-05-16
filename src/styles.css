@@ -392,51 +392,6 @@ h1 {
   opacity: 1;
 }
 
-.home-share-button {
-  position: absolute;
-  z-index: 3;
-  width: 32px;
-  height: 32px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  color: rgba(248, 246, 235, 0.78);
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)),
-    rgba(8, 11, 20, 0.5);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  font-size: 15px;
-  line-height: 1;
-}
-
-.home-share-button:active {
-  transform: translateY(1px) scale(0.98);
-  border-color: rgba(232, 191, 116, 0.38);
-}
-
-.home-share-button[data-card="weiyang"] {
-  left: calc(5% + 100px);
-  top: calc(4% + 12px);
-}
-
-.home-share-button[data-card="boming"] {
-  right: calc(4% + 20px);
-  top: calc(34% + 12px);
-}
-
-.home-share-button[data-card="fangxian"] {
-  left: calc(13% + 100px);
-  bottom: calc(2% + 100px);
-}
-
-.home-share-button[data-card="duchuan"] {
-  right: calc(3% + 20px);
-  bottom: calc(6% + 100px);
-}
-
 .home-footer {
   display: none;
 }
@@ -906,7 +861,6 @@ a:focus-visible {
 }
 
 .app[data-transition="home-out"] .scene-card:not(.entering),
-.app[data-transition="home-out"] .home-share-button,
 .app[data-transition="home-out"] .home-header,
 .app[data-transition="home-out"] .home-footer {
   animation: home-elements-quiet 420ms ease-in both;
@@ -1901,7 +1855,6 @@ a:focus-visible {
 
   .space-curtain,
   .sound-panel,
-  .home-share-button,
   .feedback-button,
   .feedback-overlay,
   .feedback-dialog,
@@ -1987,7 +1940,6 @@ a:focus-visible {
   }
 
   .app[data-transition="home-out"] .scene-card:not(.entering),
-  .app[data-transition="home-out"] .home-share-button,
   .app[data-transition="home-out"] .home-header,
   .app[data-transition="home-out"] .home-footer {
     animation: home-elements-quiet-mobile 340ms ease-in both;

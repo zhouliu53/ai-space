@@ -33,17 +33,6 @@
             <small>{{ scene.homeLines[0] }}</small>
           </span>
         </button>
-        <button
-          v-for="scene in sceneList"
-          :key="`share-${scene.id}`"
-          class="home-share-button"
-          type="button"
-          :data-card="scene.id"
-          :aria-label="`分享${scene.name}`"
-          @click.stop="openShare(scene.id, 'home')"
-        >
-          ↗
-        </button>
       </section>
 
       <button class="feedback-button" type="button" @click="openFeedback">
@@ -206,7 +195,7 @@
           </a>
           <button type="button" @click="copyShareLink">复制链接</button>
           <button type="submit" :disabled="shareBusy">
-            {{ nativeShareAvailable ? "分享" : "复制链接" }}
+            分享
           </button>
         </div>
       </form>
@@ -360,7 +349,6 @@ const shareSceneId = ref(initialShareContext.sceneId || sceneRuntime.defaultScen
 const shareImageUrl = ref("");
 const shareStatus = ref("");
 const shareBusy = ref(false);
-const nativeShareAvailable = ref(false);
 const lampState = ref("normal");
 const doorLightState = ref("normal");
 const trainLightState = ref("normal");
@@ -1024,7 +1012,6 @@ function openShare(sceneId, source = "home") {
   shareSceneId.value = resolvedSceneId;
   shareOpen.value = true;
   shareStatus.value = "";
-  nativeShareAvailable.value = typeof navigator.share === "function";
   sendAnalyticsEvent("share_click", { sceneId: resolvedSceneId, reason: source });
   ensureShareCard().catch(() => {
     shareStatus.value = "邀请卡生成失败，可以先复制链接。";
@@ -1217,7 +1204,9 @@ async function shareGeneratedCard() {
       sendAnalyticsEvent("share_success", { sceneId, reason: successReason });
       return;
     }
-    await copyShareLink();
+    await copyTextToClipboard(shareLink.value);
+    shareStatus.value = "当前浏览器不支持系统分享，链接已复制。";
+    sendAnalyticsEvent("share_copy", { sceneId, reason: "share_fallback" });
   } catch (error) {
     if (error?.name === "AbortError") {
       shareStatus.value = "已取消分享。";

@@ -44,10 +44,16 @@ try {
   await mobilePage.goto(new URL("/?scene=duchuan&source=share", target).toString(), { waitUntil: "networkidle" });
   const highlightedClass = await mobilePage.locator('.scene-card[data-card="duchuan"]').getAttribute("class");
   assert(highlightedClass?.includes("share-target"), "shared scene should be highlighted on the home view");
+  assert(await mobilePage.locator(".home-share-button").count() === 0, "home view should not render share buttons");
 
-  await mobilePage.locator('.home-share-button[data-card="duchuan"]').click();
+  await mobilePage.locator('.scene-card[data-card="duchuan"]').click();
+  await mobilePage.waitForTimeout(1300);
+  assert(await mobilePage.locator(".share-fab").isVisible(), "room share button should be visible");
+  await mobilePage.locator(".share-fab").click();
   await mobilePage.locator(".share-dialog").waitFor({ state: "visible" });
   await mobilePage.locator(".share-preview img").waitFor({ state: "visible" });
+  assert(await mobilePage.locator(".share-actions").getByText("复制链接", { exact: true }).count() === 1, "share dialog should show only one copy-link action");
+  assert(await mobilePage.locator('.share-actions button[type="submit"]').innerText() === "分享", "primary share action should stay labeled 分享");
   await mobilePage.screenshot({ path: resolve(outputDir, "01-home-share-card.png"), fullPage: true });
   await mobilePage.locator('.share-actions button[type="submit"]').click();
   await mobilePage.waitForFunction(() => Boolean(window.__sharePayload));
@@ -58,12 +64,6 @@ try {
   assert(sharePayload.files[0].type === "image/png", "share card should be a PNG");
   await mobilePage.waitForTimeout(400);
 
-  await mobilePage.locator('.share-dialog header button[aria-label="关闭分享"]').click();
-  await mobilePage.locator('.scene-card[data-card="duchuan"]').click();
-  await mobilePage.waitForTimeout(1300);
-  assert(await mobilePage.locator(".share-fab").isVisible(), "room share button should be visible");
-  await mobilePage.locator(".share-fab").click();
-  await mobilePage.locator(".share-dialog").waitFor({ state: "visible" });
   const roomShareLink = await mobilePage.locator(".share-link").innerText();
   assert(roomShareLink.includes("scene=duchuan"), "room share should use the current scene link");
   await mobileContext.close();
@@ -84,8 +84,13 @@ try {
 
   const fallbackPage = await fallbackContext.newPage();
   await fallbackPage.goto(target, { waitUntil: "networkidle" });
-  await fallbackPage.locator('.home-share-button[data-card="weiyang"]').click();
+  assert(await fallbackPage.locator(".home-share-button").count() === 0, "fallback home view should not render share buttons");
+  await fallbackPage.locator('.scene-card[data-card="weiyang"]').click();
+  await fallbackPage.waitForTimeout(1300);
+  await fallbackPage.locator(".share-fab").click();
   await fallbackPage.locator(".share-preview img").waitFor({ state: "visible" });
+  assert(await fallbackPage.locator(".share-actions").getByText("复制链接", { exact: true }).count() === 1, "fallback dialog should not duplicate copy-link buttons");
+  assert(await fallbackPage.locator('.share-actions button[type="submit"]').innerText() === "分享", "fallback primary action should still be labeled 分享");
   await fallbackPage.locator('.share-actions button[type="submit"]').click();
   await fallbackPage.waitForFunction(() => Boolean(window.__copiedText));
   const copiedText = await fallbackPage.evaluate(() => window.__copiedText);
