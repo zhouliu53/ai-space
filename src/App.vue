@@ -210,12 +210,12 @@ const sceneAssetUrls = {
   ],
   duchuan: {
     mobile: [
-      new URL("./assets/scene-duchuan-city-strip-long.webp", import.meta.url).href,
-      new URL("./assets/scene-duchuan-train-interior.webp", import.meta.url).href
+      new URL("./assets/scene-duchuan-outside-strip-side.svg", import.meta.url).href,
+      new URL("./assets/scene-duchuan-train-interior-empty.svg", import.meta.url).href
     ],
     desktop: [
-      new URL("./assets/scene-duchuan-city-strip-long.webp", import.meta.url).href,
-      new URL("./assets/scene-duchuan-train-interior.webp", import.meta.url).href
+      new URL("./assets/scene-duchuan-outside-strip-side.svg", import.meta.url).href,
+      new URL("./assets/scene-duchuan-train-interior-empty.svg", import.meta.url).href
     ]
   }
 };

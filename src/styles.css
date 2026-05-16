@@ -947,7 +947,7 @@ input:focus-visible {
 }
 
 .app[data-scene="duchuan"] {
-  --duchuan-strip-ratio: 2.5;
+  --duchuan-strip-ratio: 6.867;
   --scene-bg:
     radial-gradient(circle at 52% 18%, rgba(255, 201, 132, 0.05), transparent 24%),
     linear-gradient(180deg, rgba(11, 10, 18, 0.9) 0%, rgba(9, 10, 18, 0.94) 100%);
@@ -962,7 +962,7 @@ input:focus-visible {
 }
 
 .app[data-scene="duchuan"] .foreground {
-  background: url('./assets/scene-duchuan-train-interior.webp') center / cover no-repeat;
+  background: url('./assets/scene-duchuan-train-interior-empty.svg') center / cover no-repeat;
   animation: train-sway 8.6s ease-in-out infinite;
 }
 
@@ -1088,7 +1088,7 @@ input:focus-visible {
   inset: 0 auto 0 0;
   width: calc(100svh * var(--duchuan-strip-ratio) * 2);
   height: 100%;
-  background-image: url('./assets/scene-duchuan-city-strip-long.webp');
+  background-image: url('./assets/scene-duchuan-outside-strip-side.svg');
   background-repeat: repeat-x;
   filter: saturate(1.02) brightness(1.02) contrast(1.02);
   mix-blend-mode: normal;
@@ -1616,7 +1616,7 @@ input:focus-visible {
   }
 
   .app[data-scene="duchuan"] .visual-train-window {
-    background-image: url('./assets/scene-duchuan-city-strip-long.webp');
+    background-image: url('./assets/scene-duchuan-outside-strip-side.svg');
   }
 
   .app[data-scene="duchuan"] .visual-train-near,

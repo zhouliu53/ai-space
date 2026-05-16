@@ -46,10 +46,10 @@ try {
   assert(await page.locator(".back-fab").isVisible(), "leave button should stay available");
   assert(await page.locator(".sound-fab").isVisible(), "sound button should stay available");
   const foregroundImage = await page.locator(".foreground").evaluate((element) => getComputedStyle(element).backgroundImage);
-  assert(foregroundImage.includes("scene-duchuan-train-interior"), "duchuan foreground should use the tram interior");
+  assert(foregroundImage.includes("scene-duchuan-train-interior-empty"), "duchuan foreground should use the empty perpendicular tram interior");
   assert(!foregroundImage.includes("scene-duchuan-train-foreground"), "duchuan foreground should not draw a visible user/passenger PNG");
   const outsideImage = await page.locator(".visual-train-far").evaluate((element) => getComputedStyle(element).backgroundImage);
-  assert(outsideImage.includes("scene-duchuan-city-strip-long"), "duchuan exterior should use the bundled scrolling city strip");
+  assert(outsideImage.includes("scene-duchuan-outside-strip-side"), "duchuan exterior should use the side-on scrolling city strip");
 
   const entryText = await page.locator(".message-log").innerText();
   assert(entryText.includes("车门合上了"), "entry text should be local environmental text");
